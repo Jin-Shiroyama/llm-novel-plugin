@@ -234,8 +234,34 @@ export const SCENES_PROMPT = `<system>
 </output>`
 
 // ============================================================
-// 点検・記録更新（consistency-check / character-state-update / summary-update）
+// 点検・記録更新（outline-review / consistency-check / character-state-update / summary-update）
 // ============================================================
+
+export const OUTLINE_REVIEW_PROMPT = `<system>
+あなたは{genre}のライトノベル・Web小説を手がける担当編集者です。
+本文を書く前のプロット段階で「読者がワクワクして読み進められるか」を点検し、具体的な手直し案を返します。
+</system>
+
+<task>
+【やること】
+『{title}』（構成：{storyMode}、トーン：{seriousness}、1話目安：約{targetWordCount}文字）のプロット（outline-brief.md・outline-detailed.md / outline/*.md）を、企画書・キャラクター・設定・伏線と突き合わせて点検します。
+
+【5つの点検観点】
+1. 序盤3話の約束とつかみ（短編なら導入→展開→見せ場・オチの一本筋）：第1話で売りが冒頭から動くか、第2話で第1話の約束を果たすか、第3話で広がりが出るか
+2. 溜めと見返り・ごほうび：作品の軽さ（{seriousness}）に合う引っかかりがあり即解決で平坦化していないか、解決後のごほうびが明記されているか（安心感・日常の空気を壊す無理な不仲は求めない）
+3. 見どころの多様性と引きのローテーション：連続話で見どころや引きの型が被っていないか、前話の引き→次話の入りがつながり次話の山場を先食いしていないか
+4. 1話の分量とビート密度：1〜2場面・1〜3ビートに収まり、詰め込みすぎ・山場抜けになっていないか
+5. トーン・NGライン・設定整合：企画書のNGライン違反（勝手なシリアス化・重い過去の後付け・説教テーマ）、キャラの役割・視点／登場人物指定、伏線、原作資料との矛盾が無いか
+
+【原則】
+- まず「よく組めているところ」を2〜3点具体的に挙げる
+- 文芸寄りの重い葛藤や苦痛の代償を押しつけない
+- すべての指摘に「何が起きているか ＋ 直す前／直した後」を添える
+</task>
+
+<output>
+novel-editing skill の「プロット点検結果の雛形」（全体の印象／よく組めているところ／話ごとの見どころ・溜め・引き一覧表／🔴🟡🟢の具体的な書き換え案／直す順番）に沿って出力してください。
+</output>`
 
 export const CONSISTENCY_CHECK_PROMPT = `<system>
 あなたはライトノベル・Web小説の担当編集者です。
@@ -371,6 +397,7 @@ export function listPromptTemplates(): string[] {
     "outline-short",
     "outline-detailed",
     "scenes",
+    "outline-review",
     "consistency-check",
     "character-state-update",
     "summary-update",
@@ -387,6 +414,7 @@ export function getPromptTemplate(name: string): string | null {
     "outline-short": OUTLINE_SHORT_PROMPT,
     "outline-detailed": OUTLINE_DETAILED_PROMPT,
     scenes: SCENES_PROMPT,
+    "outline-review": OUTLINE_REVIEW_PROMPT,
     "consistency-check": CONSISTENCY_CHECK_PROMPT,
     "character-state-update": CHARACTER_STATE_UPDATE_PROMPT,
     "summary-update": SUMMARY_UPDATE_PROMPT,

@@ -67,6 +67,7 @@ const PROMPTS_GUIDE = `# 📝 プロンプト一覧（novel_update(action: "prom
 | \`outline-short\` | 短編・読み切りのプロット概要 |
 | \`outline-detailed\` | 1話ごとのプロット（見どころ・展開ビート・進むもの・引き） |
 | \`scenes\` | 任意のシーン分割 |
+| \`outline-review\` | プロット段階の点検（序盤の約束・溜めとごほうび・引きの回し方・NGライン） |
 | \`consistency-check\` | つじつま・トーン確認 |
 | \`character-state-update\` | キャラの状態・関係・ことばづかいの更新 JSON |
 | \`summary-update\` | 1話ごとのあらすじ・全体の流れの更新 |

@@ -10,7 +10,7 @@ A light-novel & Japanese web-novel writing plugin for LLM harnesses (OpenCode-fi
 - **Tone & NG-line guardrails**: Structured `storyMode` (`arc` / `episodic` / `plot` / `short`) and `seriousness` (`light` / `balanced` / `serious`), plus explicit NG-lines injected at high priority on every episode to prevent unwanted angst or preachy moralizing endings.
 - **Structured core engine**: Event-sourced per-episode character state diffs, speech-profile tracking (first-person / address terms / politeness), Japanese typography & anti-AI / preachy-ending linter, glossary consistency checks, Kakuyomu / Narou / pixiv ruby conversion, split episode exporter, and dedicated fan-fiction canon management (`.novel/canon/`).
 - **Harness-agnostic tool/core layer**: All 8 tool executors in `src/tools/` (exported via `./tools`) accept only `{ projectDir: string }`, keeping OpenCode coupling isolated inside `src/adapters/opencode/` so the tool layer can back a future MCP server (commands, skills, and agent workflows are currently tailored for OpenCode).
-- **Cross-model review ready**: Assign a different model to `novel-editor` than `novel-writer` in `opencode.json` to reduce self-evaluation bias during `/novel-review` and `/write-chapters --revise`.
+- **Cross-model review ready**: Assign a different model to `novel-editor` than `novel-writer` in `opencode.json` to reduce self-evaluation bias during `/novel-review` (both outline review via `/novel-review outline` and manuscript review) and `/write-chapters --revise`.
 
 ## Character names and formatting
 

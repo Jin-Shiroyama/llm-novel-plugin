@@ -26,8 +26,15 @@ import {
 } from "../src/core/prose.js"
 import { conceptParts, worldBuildingParts } from "../src/core/doc-sections.js"
 import { CONCEPT_TEMPLATE, WORLD_BUILDING_TEMPLATE } from "../src/core/templates.js"
-import { listPromptTemplates, buildPromptVars, getPromptTemplate } from "../src/core/prompts.js"
+import {
+  listPromptTemplates,
+  buildPromptVars,
+  getPromptTemplate,
+  fillPrompt,
+  remainingPlaceholders,
+} from "../src/core/prompts.js"
 import { getGuideContent } from "../src/tools/guide.js"
+import { novelUpdateExecute } from "../src/tools/track.js"
 import { extractNextOutlinePreview } from "../src/tools/context.js"
 import { parseSummaryInput, upsertSummarySections, LEGACY_HEADING } from "../src/core/records.js"
 
@@ -688,19 +695,23 @@ describe("企画書・舞台設定の優先枠配分（doc-sections）", () => {
 })
 
 describe("プロンプト一覧（prompts）と次話プロット抜粋", () => {
-  test("wuxia・reality および廃止済みの chapter-write / chapter-continue を含まず、outline-episodic を含む", () => {
+  test("wuxia・reality および廃止済みの chapter-write / chapter-continue を含まず、outline-episodic と outline-review を含む", async () => {
     const names = listPromptTemplates()
     assert.ok(names.includes("outline-episodic"))
+    assert.ok(names.includes("outline-review"))
     assert.ok(!names.some((n) => n.includes("wuxia") || n.includes("reality") || n.includes("archetype")))
     assert.ok(!names.includes("chapter-write"))
     assert.ok(!names.includes("chapter-continue"))
     assert.equal(getPromptTemplate("chapter-write"), null)
     assert.equal(getPromptTemplate("chapter-continue"), null)
     assert.ok(getPromptTemplate("outline-episodic"))
+    const outlineReviewTemplate = getPromptTemplate("outline-review")
+    assert.ok(outlineReviewTemplate)
 
     const guide = getGuideContent("prompts")
     assert.ok(!guide.includes("chapter-write"))
     assert.ok(!guide.includes("chapter-continue"))
+    assert.ok(guide.includes("outline-review"))
     assert.ok(guide.includes("novel_context"))
 
     const vars = buildPromptVars({
@@ -713,6 +724,20 @@ describe("プロンプト一覧（prompts）と次話プロット抜粋", () => 
     })
     assert.equal(vars.targetWordCount, "3,000")
     assert.ok(vars.seriousness.includes("軽快"))
+
+    const filledOutlineReview = fillPrompt(outlineReviewTemplate, vars)
+    assert.deepEqual(remainingPlaceholders(filledOutlineReview), [])
+    assert.ok(filledOutlineReview.includes("プロット点検結果の雛形"))
+
+    const proj = makeTempProject()
+    writeFile(
+      proj,
+      ".novel/config.json",
+      JSON.stringify({ title: "放課後弁当", genre: "ラブコメ", storyMode: "episodic", seriousness: "light" }),
+    )
+    const promptOut = await novelUpdateExecute({ action: "prompt", content: "outline-review" }, { projectDir: proj })
+    assert.ok(promptOut.includes("プロンプト「outline-review」"))
+    assert.ok(!promptOut.includes("📌 資料から埋めて使う差し込み"))
   })
 
   test("extractNextOutlinePreview は見出し・見どころ・入りのみを抜き出し、山場や引きを除外する", () => {

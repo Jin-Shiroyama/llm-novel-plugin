@@ -62,11 +62,11 @@ pnpm build
 | `/novel-concept` | 企画書（フック・面白さの柱・お約束とひとひねり・トーン＆NGライン）を固める |
 | `/novel-world` | （必要な作品のみ）舞台・設定・ギミック・用語集を組み立てる |
 | `/novel-characters` | キャラの魅力・ギャップ・掛け合い・ことばづかい・関係性マップを作る |
-| `/novel-outline` | プロット概要と話別プロットを作る |
+| `/novel-outline` | プロット概要と話別プロットを作る（執筆前に `/novel-review outline` で点検可） |
 | `/novel-scenes` | （任意）長めの話や山場だけシーンに割る |
 | `/write-chapter <話番号>` | 1話を書き上げ、保存・点検・記録更新まで完了する |
 | `/write-chapters <範囲\|next N> [--review-every=N] [--revise]` | 複数話を1話ずつ別セッションで続けて書く（`--revise` で編集者講評＋必要時最大1回リライト） |
-| `/novel-review <話番号\|all>` | エンタメ編集者の5軸（キャラ・快感・テンポ・トーン・つじつま＆表記）でレビューする |
+| `/novel-review <話番号\|all\|outline [範囲\|brief]>` | 原稿（5軸）またはプロット段階（約束・溜めとごほうび・引きの回し方・NGライン）を編集者目線で点検する |
 | `/novel-publish` | 題・キャッチコピー・紹介文・タグ作成と1話ずつの書き出し |
 | `/novel-status` | 進行状況と記録の抜けを確認する |
 

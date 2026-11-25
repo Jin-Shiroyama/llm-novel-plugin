@@ -47,6 +47,10 @@ describe("OpenCode アダプタ層とハーネス非依存性", () => {
     assert.equal(commandNames.length, 13)
     assert.ok(commandNames.includes("novel-canon"))
     assert.ok(!commandNames.includes("novel-reality"))
+    assert.equal(config.command["novel-review"].agent, "novel-editor")
+    assert.ok(config.command["novel-review"].template.includes("プロットの点検"))
+    assert.ok(config.command["novel-outline"].template.includes("/novel-review outline"))
+    assert.ok(config.agent["novel-editor"].prompt.includes("/novel-review outline"))
     assert.ok(Array.isArray(config.skills?.paths) && config.skills.paths.length === 1)
   })
 
