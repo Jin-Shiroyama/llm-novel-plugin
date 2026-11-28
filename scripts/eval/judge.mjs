@@ -921,7 +921,7 @@ export function formatComparisonMarkdown({
       "## `no-ban-list` 比較の解釈注記",
       "- 本比較が測るのは `skills/novel-writing/SKILL.md` の表 A＋❌ 悪文例の有無による初回執筆への影響のみです。",
       "- 本番（OpenCode）では保存時・`novel_check` の ⚠️ が禁止語を名指しで返すため、本番全体での実効差はさらに小さくなり得ます。",
-      "- 表 B（教訓まとめ禁止）と 96 行目注記は語を列挙したまま残しています。",
+      "- `### B.` の表（教訓まとめ禁止）と直後の話末モノローグの注記は、語を列挙したまま残しています。",
       "- `novel_context` の「直近で重なっている定型仕草」（`src/tools/context.ts`）は、どちらの条件でも語を名指しします。",
     )
   }

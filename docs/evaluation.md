@@ -70,7 +70,7 @@ node scripts/eval-runner.mjs compare \
 
 ### 共通の必須条件（機械指標のリグレッション禁止）
 
-- 表記 ❌ の合計が増加していないこと（基準：0 件維持）
+- 表記 ❌ の合計が増加していないこと（基準：0 件維持。B の合計が A より多ければ内容にかかわらず不採用 `REJECT_REGRESSION` とし、事後の測り直しや基準緩和は行わない）
 - 執筆・保存失敗による欠落話数（`missingChaptersTotal`）が増加していないこと（基準：0 話維持）
 - 記録警告（`novel_status` の ⚠️）が増加していないこと（基準：0 件維持）
 - **書けた話の文字数ズレ（絶対値平均）が A より +8.0 ポイント以上悪化していないこと**
@@ -145,7 +145,7 @@ node scripts/eval-runner.mjs compare .eval-runs/<baseline-a> .eval-runs/<baselin
 - **2 回合算（8 ペア・48 話）**：
   - 確定率 `d`：`buildup_and_payoff` `0.625`（6 ペア換算 1.3%）、`character_voice` `0.50`（0.5%）、`overall` `0.50`（0.5%）、`tone_and_ng` `0.00`（0/8 ペア）。先出し X 勝率 **32/47（68.1%）**。
   - 書けた話の文字数ズレ平均は 4 組で `17.8%〜20.8%`（最大差 `3.0pt` ≪ `+8.0pt`）。
-- **文体見本ズレに関する注記（Phase 4 前の確認事項）**：`romcom-light` は地の文 1 文平均が見本より約 14 字短いが、[examples/romcom-light/.novel/concept.md](../examples/romcom-light/.novel/concept.md#L26) に「地の文は短めに切る」という指示があり、見本（地の文が長め）と企画書指示が食い違っている。Phase 4 の目標に含める前に、見本と企画書のどちらに合わせるかを決めておく必要がある（`fantasy-balanced` にはこの指示はない）。
+- **文体見本ズレに関する注記（未決事項・Phase 4 目標外）**：`romcom-light` は地の文 1 文平均が見本より約 14 字短いが、[examples/romcom-light/.novel/concept.md](../examples/romcom-light/.novel/concept.md#L26) に「地の文は短めに切る」という指示があり、見本（地の文が長め）と企画書指示が食い違っている。見本と企画書のどちらに合わせるかは未決事項として残し、トーン改善を狙う Phase 4 の改善目標からは外す（`fantasy-balanced` にはこの指示はない）。
 - ※ 上記の `d` と先出し偏りは **`z-ai/glm-5.3-flash-uncensored` を審査役にした実測値** です。審査役を替えた場合は必ず陽性対照＋A/A（8 ペア＝16 コール）で再計測して比較してください。
 
 ### ステップ 2：陽性対照確認（審査役の感度チェック・8 コール）
@@ -198,6 +198,26 @@ node scripts/eval-runner.mjs compare .eval-runs/<p3-default> .eval-runs/<p3-no-b
 > 1. 本比較が測るのは `skills/novel-writing/SKILL.md` 本文の `### A.`＋❌ 悪文例による初回出力への効果だけです。本番（OpenCode）では保存時・`novel_check` の ⚠️ が禁止語を名指しして返すため、本番全体での実効差はさらに小さくなり得ます。
 > 2. `### B.` の表（教訓まとめ禁止）とその直後の注記は語を列挙したままのため、本実験で測れるのは `### A.` の効果だけです。
 > 3. `novel_context` の「直近で重なっている定型仕草」（`src/tools/context.ts`）は、どちらの条件でも語を名指しします。
+
+#### 実測結果（2026-11-28、コミット `5c08c59`、`--runs 3`＝6 ペア・各 18 話）
+
+- **実行条件**：`dirty: false`、書き手 `pqhaz/DeepSeek-V4.1-Flash-1017-heretic:thinking`（`temperature: 0.75`、A/B とも 18/18 話完走・再試行 0）、審査役 `z-ai/glm-5.3-flash-uncensored`（12 コール・再試行 0・条件差の警告 0 件）。
+  ```bash
+  node scripts/eval-runner.mjs compare \
+    .eval-runs/20261127-235801-p3-default \
+    .eval-runs/20261128-002044-p3-no-ban \
+    --judge-model z-ai/glm-5.3-flash-uncensored \
+    --judge-base-url https://api.nano-gpt.com/api/v1 \
+    --judge-api-key-env NANOGPT_API_KEY \
+    --criteria simplify
+  ```
+- **判定**：事前基準どおり **`REJECT_REGRESSION`（不採用 → 現行の禁止語リスト＋`❌` 悪文例を維持し、`5c08c59` を確定版とする）**。
+  - `SKILL.md` 対象 16 規則の地の文生使用件数は A（`default`）**5 件**（44,840 字、すべて `fantasy-balanced` の `その瞬間` で各話 1 件以下）に対し、B（`no-ban-list`）**12 件**（41,565 字、11 話に分散：`まるで・かのよう` 3・`〜気がした` 3・`思わず` 2・`その瞬間` 2・`小さく笑う・苦笑` 1・`言葉を失う・息を呑む` 1）となり、文字量補正差 **`+7.4 件`**（閾値 `+7.0 件` 以上。無補正でも `+7 件`）と閾値のすぐ上で不合格となった（帰無仮説下でも約 5% で起き得る水準だが、少なくとも「禁止語の列挙が逆効果になっている」という仮説を支持する結果は出ず、向きは逆だった）。対象外 5 規則も A 5 件 → B 10 件（全 21 規則計 10 → 22 件）。
+  - 参考表示のペア審査（6 ペア、先出し X 勝率 `27/36 = 75.0%`）：`tone_and_ng` 合意 `tie` 6/6、`buildup_and_payoff` A 3勝 / B 0勝（`d=50%` なら偶然でも約 17% で発生）、`character_voice` A 3勝 / B 1勝、`overall` A 2勝 / B 0勝。
+  - 実験の限界：①`### A.` の表と `## 三、` の `❌` 悪文例のどちらが効いたかは分離できない、②書き手は 1 モデルのみ、③保存後の点検修正を含まない初回出力のみの比較である。
+- **副次観察（Phase 4 以降への記録）**：
+  - `p3-default` 18 話の書けた話の文字数ズレ平均は `17.1%`（話単位 `SD = 9.21pt`、話を独立とみなした 18 話 2 群差の標準誤差概算 `≈ 3.07pt`）であり、`+8.0pt` 基準は 18 話比較でもそのまま維持できる。
+  - `p3-default` の `romcom-light` run-3 第 2 話で `typographyErrorsTotal = 2`（`bracket: 2件`）が発生した。括弧の閉じ忘れではなく、3 行のメモを 1 組の `『…』` で囲んだ箇所が開き行・閉じ行で計 2 件数えられたもの（`SKILL.md` が改行禁止を明記しているのは `「」` のみである一方、`typography.ts` はすべての括弧に同一行内での閉じを要求しているため）。
 
 ### コード・プロンプト変更の新旧 worktree 比較（`--plugin-root`）
 
