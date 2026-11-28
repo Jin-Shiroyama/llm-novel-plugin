@@ -925,11 +925,11 @@ export function storyModeLabel(mode: StoryMode): string {
 export function seriousnessLabel(level: Seriousness): string {
   switch (level) {
     case "light":
-      return "軽快・明るめ（シリアス・重い過去を勝手に足さない）"
+      return "軽快・明るめ（掛け合いとテンポ・心地よい余韻重視）"
     case "balanced":
-      return "エンタメ標準（楽しさと見せ場の熱さのバランス）"
+      return "エンタメ標準（楽しさと見せ場の熱さの両立）"
     case "serious":
-      return "シリアス重視（緊張感や葛藤をしっかり描く）"
+      return "シリアス重視（本物の危機・葛藤と選択の重み）"
   }
 }
 
