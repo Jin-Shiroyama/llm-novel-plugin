@@ -12,7 +12,7 @@ description: "ライトノベル・Web小説の原稿・プロット点検とリ
 </role>
 
 > 表記規約と反 AI 一覧の正本は `novel-writing` skill です。
-> 作品ジャンルごとの固有の快感と失敗回避は該当するジャンル特化 skill（`genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`）をあわせて参照します。
+> 作品ジャンルごとの固有の快感と失敗回避は該当するジャンル特化 skill（`genre-fantasy` / `genre-romance` / `genre-romance-sensual` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`）をあわせて参照します。
 > 二次創作の原作照合は `novel-fanfic` skill の「原作との照合」をあわせて使います。
 
 ---
@@ -40,7 +40,7 @@ description: "ライトノベル・Web小説の原稿・プロット点検とリ
 - 話末の引き・オチが気持ちよく決まっているか（前の 2 話と同じ引きの型や締め方が続いていないか、前の話の引きを冒頭で受けているか）
 
 ### 4. トーン＆NG ライン遵守（最重要チェック）
-- 企画書（`.novel/concept.md`）のシリアス度と **NG ライン** を守っているか
+- 企画書（`.novel/concept.md`）のシリアス度と **NG ライン** を守っているか（色気・お色気要素を含む作品では、一般向けガイドラインのレッドラインや企画書の上限温度を超えて露骨化していないかも確認する）
 - **プロットに無い重い展開（死・喪失・重いトラウマ・胸糞展開）を勝手に足していないか**（逆に `serious` の作品では、本物の危機や対立をご都合で軽く流していないか）
 - **話末や場面の終わりを説教・教訓（「大切なことに気づいた」「絆がさらに深まった」等）でまとめていないか**
 

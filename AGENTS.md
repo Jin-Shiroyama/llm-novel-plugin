@@ -66,12 +66,13 @@ llm-novel-plugin/
 │               ├── novel-writer.ts       # 本文書き手
 │               └── novel-editor.ts       # エンタメ担当編集者
 ├── commands/                             # OpenCode スラッシュコマンド（13本）
-├── skills/                               # ハーネス非依存 Agent Skills（13本）
+├── skills/                               # ハーネス非依存 Agent Skills（14本）
 │   ├── novel-planning/                   # 企画・キャラ・プロットの正本
 │   ├── novel-writing/                    # 表記規約・反AI・語り・特殊書式・投稿準備の正本
 │   ├── novel-editing/                    # エンタメ編集者の点検観点・リライトの正本
 │   ├── genre-fantasy/                    # 異世界・現代ファンタジー特化
 │   ├── genre-romance/                    # 恋愛・ラブコメ・いちゃラブ特化
+│   ├── genre-romance-sensual/            # 恋愛派生：色気・親密・お色気演出（非R-18ガイドライン遵守）
 │   ├── genre-slice-of-life/              # 日常系・コメディ・スローライフ特化
 │   ├── genre-sf/                         # SF・近未来・アイデア小説特化
 │   ├── genre-mystery/                    # ライトミステリ・日常の謎・特殊設定・頭脳戦特化

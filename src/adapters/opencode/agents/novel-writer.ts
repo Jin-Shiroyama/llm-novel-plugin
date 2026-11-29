@@ -30,7 +30,7 @@ export function createNovelWriterAgent(): Record<string, unknown> {
 ## 1話を書く手順
 
 1. **novel_context** で資料をそろえる（\`chapterNumber\` または \`section\`）
-2. 「書くときの条件」の **参照するスキル** を確認し、\`novel-writing\` と該当ジャンルスキル（\`genre-fantasy\` / \`genre-romance\` / \`genre-slice-of-life\` / \`genre-sf\` / \`genre-mystery\` / \`genre-horror\` / \`genre-youth-drama\` / \`genre-eastern\` / \`genre-chronicle\` / \`novel-fanfic\`）を読み込む
+2. 「書くときの条件」の **参照するスキル** を確認し、\`novel-writing\` と該当ジャンルスキル（\`genre-fantasy\` / \`genre-romance\` / \`genre-romance-sensual\` / \`genre-slice-of-life\` / \`genre-sf\` / \`genre-mystery\` / \`genre-horror\` / \`genre-youth-drama\` / \`genre-eastern\` / \`genre-chronicle\` / \`novel-fanfic\`）を読み込む
 3. 資料を読む：プロット（P0）、**企画書のフック・面白さ・トーン＆NGライン・文体見本**、キャラの魅力と **🗣️ ことばづかい**、現在の状態、前の話の末尾、直近の締め方・繰り返しやすい表現、用語集、伏線
 4. 1話を通して書く。分量は「この話の目安」（±15%）に収め、資料の「視点人物」に従う。未解決の視点は推測せず指定を確認する
    - **保存前のセルフチェック**：プロット（P0）の見どころ・展開ビート・ごほうびが描けているか（見どころにつながる箇所に手応えがあり、テンポよく流す場面とメリハリがついているか）、話末の引き／オチが直近の話と被らず気持ちよく決まっているかを確認してから保存する

@@ -30,7 +30,7 @@ agent: novel-editor
 
 ### 一、スキルを読み込む
 - `novel-editing` skill と `novel-writing` skill を読み込む
-- ジャンルに合うスキル（`genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`）と、二次創作（`sourceWork` あり）なら `novel-fanfic` も読み込む
+- ジャンルに合うスキル（`genre-fantasy` / `genre-romance` / `genre-romance-sensual` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`）と、二次創作（`sourceWork` あり）なら `novel-fanfic` も読み込む
 
 ### 二、資料と機械点検をそろえる
 1. `novel_check` を呼び、表記の ❌/⚠️ と文章の ⚠️（できあいの言い回し・教訓まとめ・文末連続・長い文）を先に把握する
@@ -57,7 +57,7 @@ agent: novel-editor
 
 ### 一、スキルを読み込む
 - `novel-editing` skill と `novel-planning` skill を読み込む
-- ジャンルに合うスキル（`genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`）と、二次創作（`sourceWork` あり）なら `novel-fanfic` も読み込む
+- ジャンルに合うスキル（`genre-fantasy` / `genre-romance` / `genre-romance-sensual` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`）と、二次創作（`sourceWork` あり）なら `novel-fanfic` も読み込む
 
 ### 二、企画・キャラ・プロット資料を読む
 1. `novel_status(detailed: true)` で作品の構成（`storyMode` / `seriousness`）と記録の状態を確認する（未執筆のプロット点検では `novel_check` は呼ばない）

@@ -11,7 +11,7 @@ description: "ライトノベル・Web小説を書くための正本 skill。表
 </role>
 
 > このファイルは **表記規約** と **反 AI 言い回し一覧** の正本です。
-> ジャンル固有のコツは `genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`、二次創作は `novel-fanfic` をあわせて読み込みます。
+> ジャンル固有のコツは `genre-fantasy` / `genre-romance` / `genre-romance-sensual` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`、二次創作は `novel-fanfic` をあわせて読み込みます。
 
 ---
 
@@ -205,7 +205,7 @@ AI が書く小説にありがちな定型句と、**勝手に道徳的な教訓
 
 ### シリアス度ごとの「歓迎する緊張」とメリハリ
 
-> すべてのやり取りに引っかかりを置く必要はありません。テンポのために即決したり一発のツッコミで流したりする場面を交え、**その話の見どころにつながる箇所**にシリアス度に合った手応えを置きます（ジャンル別の型は `genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle` を参照）。
+> すべてのやり取りに引っかかりを置く必要はありません。テンポのために即決したり一発のツッコミで流したりする場面を交え、**その話の見どころにつながる箇所**にシリアス度に合った手応えを置きます（ジャンル別の型は `genre-fantasy` / `genre-romance` / `genre-romance-sensual` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle` を参照）。
 
 | `seriousness` | 歓迎する緊張（見どころの前に置く手応え） | 見返り・ごほうびの渡し方 |
 |---|---|---|

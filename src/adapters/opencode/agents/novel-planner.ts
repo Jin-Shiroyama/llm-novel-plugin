@@ -69,6 +69,7 @@ export function createNovelPlannerAgent(): Record<string, unknown> {
 | 企画・キャラ・プロットの共通手順と作例 | \`novel-planning\` |
 | 異世界・現代ファンタジー、追放、チート、スローライフ、悪役令嬢、ダンジョン配信 | \`genre-fantasy\` |
 | ラブコメ、いちゃラブ、学園恋愛、溺愛・甘々系 | \`genre-romance\` |
+| 大人びた色気・濃密な親密感、お色気・密着ドキドキ演出（非R-18ガイドライン内・\`genre-romance\` 派生） | \`genre-romance-sensual\` |
 | 日常系（空気系・学園日常・部活・お仕事・グルメ）、コメディ、スローライフ | \`genre-slice-of-life\` |
 | SF、近未来、宇宙、タイムリープ、アイデア・ガジェット小説 | \`genre-sf\` |
 | ライトミステリ、日常の謎、特殊設定ミステリ、頭脳戦・心理戦 | \`genre-mystery\` |

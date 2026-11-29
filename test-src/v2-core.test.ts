@@ -114,6 +114,40 @@ describe("ジャンル推定とスキル案内", () => {
     const promptsGuide = getGuideContent("prompts")
     assert.ok(promptsGuide.includes("genre-mystery"))
     assert.ok(promptsGuide.includes("genre-chronicle"))
+    assert.ok(promptsGuide.includes("genre-romance-sensual"))
+  })
+
+  test("genre-romance-sensual は通常ラブコメに混入せず、明示キーワードまたは genreSkills 指定時のみ有効化される", () => {
+    // 通常の恋愛・ラブコメ・溺愛には含まれないこと
+    assert.deepEqual(recommendedGenreSkills("ラブコメ"), ["genre-romance"])
+    assert.deepEqual(recommendedGenreSkills("学園恋愛"), ["genre-romance"])
+    assert.deepEqual(recommendedGenreSkills("溺愛"), ["genre-romance"])
+    assert.deepEqual(recommendedGenreSkills("和風あやかし溺愛"), ["genre-romance", "genre-eastern"])
+
+    // 明示キーワードがあるときは併用されること
+    assert.deepEqual(recommendedGenreSkills("お色気ラブコメ"), ["genre-romance", "genre-romance-sensual"])
+    assert.deepEqual(recommendedGenreSkills("大人の恋"), ["genre-romance", "genre-romance-sensual"])
+    assert.deepEqual(recommendedGenreSkills("オトナの恋"), ["genre-romance", "genre-romance-sensual"])
+    assert.deepEqual(recommendedGenreSkills("大人恋愛"), ["genre-romance", "genre-romance-sensual"])
+    assert.deepEqual(recommendedGenreSkills("センシュアルロマンス"), ["genre-romance", "genre-romance-sensual"])
+    assert.deepEqual(recommendedGenreSkills("微エロ異世界ファンタジー"), ["genre-fantasy", "genre-romance-sensual"])
+    assert.deepEqual(recommendedGenreSkills("ちょいエロコメディ"), ["genre-romance-sensual", "genre-slice-of-life"])
+
+    assert.equal(inferWorldBuilding("お色気ラブコメ"), "minimal")
+    assert.equal(inferWorldBuilding("大人の恋"), "minimal")
+    assert.equal(inferWorldBuilding("オトナの恋"), "minimal")
+    assert.equal(inferWorldBuilding("センシュアルロマンス"), "minimal")
+    assert.equal(inferWorldBuilding("微エロ異世界ファンタジー"), "standard")
+
+    // config.json の genreSkills 明示指定でも有効化できること
+    assert.deepEqual(
+      resolveGenreSkills({ genre: "ラブコメ", genreSkills: ["genre-romance", "genre-romance-sensual"] }),
+      {
+        skills: ["genre-romance", "genre-romance-sensual"],
+        source: "config",
+        invalid: [],
+      },
+    )
   })
 
   test("短編はジャンルに関わらず worldBuilding: minimal", () => {

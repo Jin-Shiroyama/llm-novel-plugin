@@ -29,6 +29,7 @@ export type ChapterUnit = (typeof CHAPTER_UNITS)[number]
 export const GENRE_SKILLS = [
   "genre-fantasy",
   "genre-romance",
+  "genre-romance-sensual",
   "genre-slice-of-life",
   "genre-sf",
   "genre-mystery",
@@ -123,6 +124,12 @@ export const CHAPTER_WORD_TOLERANCE = 0.15
 export const MINIMAL_WORLD_GENRE_KEYWORDS = [
   "ラブコメ",
   "恋愛",
+  "大人の恋",
+  "オトナの恋",
+  "艶恋",
+  "艶ロマンス",
+  "センシュアル",
+  "お色気",
   "いちゃラブ",
   "イチャラブ",
   "溺愛",
@@ -174,6 +181,11 @@ export const FANTASY_GENRE_KEYWORDS = [
 export const ROMANCE_GENRE_KEYWORDS = [
   "ラブコメ",
   "恋愛",
+  "大人の恋",
+  "オトナの恋",
+  "艶恋",
+  "艶ロマンス",
+  "センシュアルロマンス",
   "いちゃラブ",
   "イチャラブ",
   "溺愛",
@@ -181,6 +193,21 @@ export const ROMANCE_GENRE_KEYWORDS = [
   "恋人",
   "夫婦",
   "純愛",
+] as const
+
+/** 色気・お色気・濃密親密系ジャンル判定キーワード（明示語があるときのみ genre-romance-sensual を有効化） */
+export const ROMANCE_SENSUAL_GENRE_KEYWORDS = [
+  "お色気",
+  "色気",
+  "微エロ",
+  "ちょいエロ",
+  "大人の恋",
+  "オトナの恋",
+  "大人恋愛",
+  "オトナ恋愛",
+  "センシュアル",
+  "艶恋",
+  "艶ロマンス",
 ] as const
 
 /** 日常系・コメディ・スローライフ系ジャンル判定キーワード（スキル案内に使用） */

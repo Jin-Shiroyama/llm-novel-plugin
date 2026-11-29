@@ -16,6 +16,7 @@ import {
   LIGHT_TONE_GENRE_KEYWORDS,
   FANTASY_GENRE_KEYWORDS,
   ROMANCE_GENRE_KEYWORDS,
+  ROMANCE_SENSUAL_GENRE_KEYWORDS,
   SLICE_OF_LIFE_GENRE_KEYWORDS,
   SF_GENRE_KEYWORDS,
   MYSTERY_GENRE_KEYWORDS,
@@ -841,6 +842,7 @@ export function recommendedGenreSkills(genre: string | undefined | null): GenreS
   const skills: GenreSkill[] = []
   if (FANTASY_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-fantasy")
   if (ROMANCE_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-romance")
+  if (ROMANCE_SENSUAL_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-romance-sensual")
   if (SLICE_OF_LIFE_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-slice-of-life")
   if (SF_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-sf")
   if (MYSTERY_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-mystery")

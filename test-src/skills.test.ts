@@ -14,6 +14,7 @@ const EXPECTED_SKILLS = [
   "novel-editing",
   "genre-fantasy",
   "genre-romance",
+  "genre-romance-sensual",
   "genre-slice-of-life",
   "genre-sf",
   "genre-mystery",
@@ -32,7 +33,7 @@ function extractTextCodeBlocks(markdown: string): string[] {
 }
 
 describe("スキル構成と作例品質（checkTypography / checkProse）", () => {
-  test("13本のスキルがすべて存在し、不要な旧スキルが存在しない", () => {
+  test("14本のスキルがすべて存在し、不要な旧スキルが存在しない", () => {
     const skillsDir = join(root, "skills")
     const dirs = readdirSync(skillsDir).sort()
     assert.deepEqual(dirs, [...EXPECTED_SKILLS].sort())
@@ -75,7 +76,7 @@ describe("スキル構成と作例品質（checkTypography / checkProse）", () 
         )
       }
     }
-    assert.ok(totalBlocks >= 25, `作例ブロックが十分に検証されたこと（実測: ${totalBlocks}）`)
+    assert.ok(totalBlocks >= 30, `作例ブロックが十分に検証されたこと（実測: ${totalBlocks}）`)
   })
 })
 

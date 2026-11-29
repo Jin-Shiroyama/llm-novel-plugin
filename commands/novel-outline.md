@@ -16,7 +16,7 @@ agent: novel-planner
 ## 進めかた
 
 ### 一、スキルを読み込む
-- `novel-planning` skill と、ジャンルに合うスキル（`genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`、二次創作なら `novel-fanfic`）を読み込む
+- `novel-planning` skill と、ジャンルに合うスキル（`genre-fantasy` / `genre-romance` / `genre-romance-sensual` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle`、二次創作なら `novel-fanfic`）を読み込む
 
 ### 二、プロット概要（`.novel/outline-brief.md`）を作る
 
