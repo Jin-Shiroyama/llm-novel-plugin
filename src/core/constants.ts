@@ -31,6 +31,11 @@ export const GENRE_SKILLS = [
   "genre-romance",
   "genre-slice-of-life",
   "genre-sf",
+  "genre-mystery",
+  "genre-horror",
+  "genre-youth-drama",
+  "genre-eastern",
+  "genre-chronicle",
 ] as const
 export type GenreSkill = (typeof GENRE_SKILLS)[number]
 
@@ -186,7 +191,6 @@ export const SLICE_OF_LIFE_GENRE_KEYWORDS = [
   "ほのぼの",
   "ギャグ",
   "空気系",
-  "青春",
   "部活",
   "グルメ",
   "料理",
@@ -205,4 +209,86 @@ export const SF_GENRE_KEYWORDS = [
   "ディストピア",
   "ポスト・アポカリプス",
   "ポストアポカリプス",
+] as const
+
+/** ミステリ・推理・頭脳戦系ジャンル判定キーワード（スキル案内に使用） */
+export const MYSTERY_GENRE_KEYWORDS = [
+  "ミステリ",
+  "ミステリー",
+  "推理",
+  "謎解き",
+  "探偵",
+  "日常の謎",
+  "特殊設定",
+  "頭脳戦",
+  "心理戦",
+  "デスゲーム",
+  "サスペンス",
+] as const
+
+/** ホラー・怪談・怪異系ジャンル判定キーワード（スキル案内に使用） */
+export const HORROR_GENRE_KEYWORDS = [
+  "ホラー",
+  "怪談",
+  "オカルト",
+  "怪異",
+  "都市伝説",
+  "心霊",
+  "モキュメンタリー",
+  "百物語",
+] as const
+
+/** 青春ドラマ・クリエイター・競技・配信系ジャンル判定キーワード（スキル案内に使用） */
+export const YOUTH_DRAMA_GENRE_KEYWORDS = [
+  "青春ドラマ",
+  "青春群像",
+  "青春小説",
+  "クリエイター",
+  "創作",
+  "バンド",
+  "音楽",
+  "芸能",
+  "アイドル",
+  "声優",
+  "VTuber",
+  "Vtuber",
+  "Vチューバー",
+  "配信者",
+  "スポーツ",
+  "スポ根",
+  "eスポーツ",
+  "Eスポーツ",
+  "競技",
+  "将棋",
+  "麻雀",
+] as const
+
+/** 後宮・中華風・和風あやかし系ジャンル判定キーワード（スキル案内に使用） */
+export const EASTERN_GENRE_KEYWORDS = [
+  "後宮",
+  "中華",
+  "和風",
+  "あやかし",
+  "妖",
+  "退魔",
+  "陰陽師",
+  "仙侠",
+  "異類婚姻",
+  "宮廷",
+] as const
+
+/** 内政・領地経営・商会・戦記系ジャンル判定キーワード（スキル案内に使用） */
+export const CHRONICLE_GENRE_KEYWORDS = [
+  "戦記",
+  "軍記",
+  "軍略",
+  "内政",
+  "領地経営",
+  "領地改革",
+  "王国再建",
+  "国家運営",
+  "商会",
+  "商売",
+  "経営",
+  "開拓",
 ] as const

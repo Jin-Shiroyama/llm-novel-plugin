@@ -401,9 +401,13 @@ describe("E2E ワークフロー: ジャンル別（ラブコメ／ファンタ�
     const contextOut = await novelContextExecute({ chapterNumber: 1 }, explicitCtx)
     assert.ok(contextOut.includes("novel-writing、genre-fantasy、genre-romance"))
 
+    const mysteryDir = makeDir()
+    const mysteryInit = await novelInitExecute({ title: "放課後ミステリー", genre: "ミステリー" }, { projectDir: mysteryDir })
+    assert.ok(mysteryInit.includes("参照ジャンルスキル: genre-mystery（ジャンルから推定）"))
+
     const unmatchedDir = makeDir()
     const unmatchedCtx = { projectDir: unmatchedDir }
-    const unmatchedInit = await novelInitExecute({ title: "放課後ミステリー", genre: "ミステリー" }, unmatchedCtx)
+    const unmatchedInit = await novelInitExecute({ title: "随筆集", genre: "ノンフィクション" }, unmatchedCtx)
     assert.ok(unmatchedInit.includes("参照ジャンルスキル: なし"))
     const unmatchedStatus = await novelStatusExecute({}, unmatchedCtx)
     assert.ok(unmatchedStatus.includes("ジャンルスキル: なし（ジャンルから該当なし"))

@@ -60,7 +60,7 @@ export function createOpenCodePlugin(pluginRoot: string): Plugin {
             title: z.string().describe("作品タイトル（仮題可）"),
             genre: z.string().describe("ジャンル（例: 異世界ファンタジー、現代ファンタジー、ラブコメ、学園日常、SF、悪役令嬢、スローライフ、ダンジョン配信、青春コメディ）"),
             genreSkills: z.array(z.enum(GENRE_SKILLS)).optional()
-              .describe("参照するジャンル特化スキルの明示指定（genre-fantasy / genre-romance / genre-slice-of-life / genre-sf）。省略時は genre から推定。空配列 [] でジャンルスキル無しを明示できる"),
+              .describe(`参照するジャンル特化スキルの明示指定（${GENRE_SKILLS.join(" / ")}）。省略時は genre から推定。空配列 [] でジャンルスキル無しを明示できる`),
             storyMode: z.enum(STORY_MODES).optional()
               .describe("構成の型。arc（既定・アーク連載型：10〜15話で1つの山）/ episodic（日常・ラブコメ・イベント型）/ plot（文庫1巻完結型）/ short（短編・読み切り）"),
             tone: z.string().optional()

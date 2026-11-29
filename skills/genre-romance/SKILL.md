@@ -11,7 +11,7 @@ description: "ラブコメ・いちゃラブ・学園恋愛・溺愛系を書く
 </role>
 
 > 共通の表記規約・反 AI 一覧・チャット画面の書式は `novel-writing` skill が正本です。
-> 恋愛の合間の日常の空気感・複数人の掛け合い・スローライフ要素を厚くしたいときは `genre-slice-of-life` skill を併用します。
+> 恋愛の合間の日常の空気感は `genre-slice-of-life`、後宮・和風あやかし婚姻・身分差溺愛は `genre-eastern`、バンド・創作・競技などの目標と恋を両立するときは `genre-youth-drama`、日常の謎×ラブコメは `genre-mystery` を併用します。
 
 ---
 

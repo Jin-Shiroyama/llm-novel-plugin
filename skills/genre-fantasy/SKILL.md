@@ -11,7 +11,7 @@ description: "異世界ファンタジー・現代異能・ダンジョン配信
 </role>
 
 > 共通の表記規約・反 AI 一覧・ステータス画面／掲示板回／配信回の書式は `novel-writing` skill が正本です。
-> スローライフや日常の空気感・掛け合いを厚くしたいときは `genre-slice-of-life`、恋愛・いちゃラブ要素を混ぜるときは `genre-romance` を併用します。
+> スローライフや日常の空気感・掛け合いを厚くしたいときは `genre-slice-of-life`、恋愛・いちゃラブ要素は `genre-romance`、領地経営・内政・商会・戦記は `genre-chronicle`、和風・中華風・後宮は `genre-eastern`、魔法ルール下の謎解き・頭脳戦は `genre-mystery` を併用します。
 
 ---
 

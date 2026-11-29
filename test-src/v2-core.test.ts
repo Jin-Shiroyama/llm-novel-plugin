@@ -79,6 +79,28 @@ describe("ジャンル推定とスキル案内", () => {
     assert.deepEqual(recommendedGenreSkills("学園ラブコメSF"), ["genre-romance", "genre-sf"])
   })
 
+  test("ミステリ・ホラー・青春ドラマ・後宮/和風・内政/戦記および複合ジャンルのスキル推定と worldBuilding 推定", () => {
+    assert.equal(inferWorldBuilding("学園ミステリ"), "minimal")
+    assert.equal(inferWorldBuilding("特殊設定ミステリ"), "standard")
+    assert.equal(inferWorldBuilding("青春ドラマ"), "minimal")
+    assert.equal(inferWorldBuilding("後宮ラブコメ"), "standard")
+    assert.equal(inferWorldBuilding("和風あやかし溺愛"), "standard")
+    assert.equal(inferWorldBuilding("領地経営スローライフ"), "standard")
+
+    assert.deepEqual(recommendedGenreSkills("学園ミステリ"), ["genre-mystery"])
+    assert.deepEqual(recommendedGenreSkills("日常の謎"), ["genre-slice-of-life", "genre-mystery"])
+    assert.deepEqual(recommendedGenreSkills("頭脳戦・デスゲーム"), ["genre-mystery"])
+    assert.deepEqual(recommendedGenreSkills("怪異バディ・ホラー"), ["genre-horror"])
+    assert.deepEqual(recommendedGenreSkills("モキュメンタリー怪談"), ["genre-horror"])
+    assert.deepEqual(recommendedGenreSkills("青春ドラマ"), ["genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("青春ラブコメ・バンド"), ["genre-romance", "genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("VTuber・配信者"), ["genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("後宮ミステリー"), ["genre-mystery", "genre-eastern"])
+    assert.deepEqual(recommendedGenreSkills("和風あやかし溺愛"), ["genre-romance", "genre-eastern"])
+    assert.deepEqual(recommendedGenreSkills("異世界領地経営"), ["genre-fantasy", "genre-chronicle"])
+    assert.deepEqual(recommendedGenreSkills("架空戦記"), ["genre-chronicle"])
+  })
+
   test("短編はジャンルに関わらず worldBuilding: minimal", () => {
     assert.equal(inferWorldBuilding("異世界ファンタジー", "short"), "minimal")
   })

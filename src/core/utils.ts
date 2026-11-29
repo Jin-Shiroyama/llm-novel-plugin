@@ -18,6 +18,11 @@ import {
   ROMANCE_GENRE_KEYWORDS,
   SLICE_OF_LIFE_GENRE_KEYWORDS,
   SF_GENRE_KEYWORDS,
+  MYSTERY_GENRE_KEYWORDS,
+  HORROR_GENRE_KEYWORDS,
+  YOUTH_DRAMA_GENRE_KEYWORDS,
+  EASTERN_GENRE_KEYWORDS,
+  CHRONICLE_GENRE_KEYWORDS,
 } from "./constants.js"
 import type {
   LimitKey,
@@ -809,8 +814,13 @@ export function inferWorldBuilding(genre: string | undefined | null, storyMode?:
   if (storyMode === "short") return "minimal"
   const norm = normalizeGenre(genre)
   if (!norm) return DEFAULTS.worldBuilding
-  // ファンタジーやSFが同時に含まれる場合（「学園ファンタジー」「ラブコメSF」等）は設定が必要になりやすい
-  if (FANTASY_GENRE_KEYWORDS.some((k) => norm.includes(k)) || SF_GENRE_KEYWORDS.some((k) => norm.includes(k))) {
+  // ファンタジー・SF・後宮/和風・領地経営/戦記が同時に含まれる場合（「学園ファンタジー」「後宮ラブコメ」「領地経営スローライフ」等）は設定が必要になりやすい
+  if (
+    FANTASY_GENRE_KEYWORDS.some((k) => norm.includes(k)) ||
+    SF_GENRE_KEYWORDS.some((k) => norm.includes(k)) ||
+    EASTERN_GENRE_KEYWORDS.some((k) => norm.includes(k)) ||
+    CHRONICLE_GENRE_KEYWORDS.some((k) => norm.includes(k))
+  ) {
     return "standard"
   }
   if (MINIMAL_WORLD_GENRE_KEYWORDS.some((k) => norm.includes(k))) return "minimal"
@@ -833,6 +843,11 @@ export function recommendedGenreSkills(genre: string | undefined | null): GenreS
   if (ROMANCE_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-romance")
   if (SLICE_OF_LIFE_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-slice-of-life")
   if (SF_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-sf")
+  if (MYSTERY_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-mystery")
+  if (HORROR_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-horror")
+  if (YOUTH_DRAMA_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-youth-drama")
+  if (EASTERN_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-eastern")
+  if (CHRONICLE_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-chronicle")
   return skills
 }
 

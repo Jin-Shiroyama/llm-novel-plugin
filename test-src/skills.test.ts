@@ -16,6 +16,11 @@ const EXPECTED_SKILLS = [
   "genre-romance",
   "genre-slice-of-life",
   "genre-sf",
+  "genre-mystery",
+  "genre-horror",
+  "genre-youth-drama",
+  "genre-eastern",
+  "genre-chronicle",
   "novel-fanfic",
 ]
 
@@ -27,7 +32,7 @@ function extractTextCodeBlocks(markdown: string): string[] {
 }
 
 describe("スキル構成と作例品質（checkTypography / checkProse）", () => {
-  test("8本のスキルがすべて存在し、不要な旧スキルが存在しない", () => {
+  test("13本のスキルがすべて存在し、不要な旧スキルが存在しない", () => {
     const skillsDir = join(root, "skills")
     const dirs = readdirSync(skillsDir).sort()
     assert.deepEqual(dirs, [...EXPECTED_SKILLS].sort())
@@ -37,6 +42,8 @@ describe("スキル構成と作例品質（checkTypography / checkProse）", () 
       const raw = readFileSync(path, "utf-8")
       assert.ok(raw.startsWith("---\n"), `${name} に frontmatter があること`)
       assert.ok(raw.includes(`name: ${name}`), `${name} の frontmatter name が一致すること`)
+      assert.match(raw, /^description:\s*".+"/m, `${name} に description があること`)
+      assert.ok(raw.includes("<role>") && raw.includes("</role>"), `${name} に <role> 定義があること`)
     }
   })
 
@@ -68,7 +75,7 @@ describe("スキル構成と作例品質（checkTypography / checkProse）", () 
         )
       }
     }
-    assert.ok(totalBlocks >= 10, `作例ブロックが十分に検証されたこと（実測: ${totalBlocks}）`)
+    assert.ok(totalBlocks >= 25, `作例ブロックが十分に検証されたこと（実測: ${totalBlocks}）`)
   })
 })
 

@@ -11,7 +11,7 @@ description: "SF・近未来・宇宙冒険・サイバーパンク・タイム�
 </role>
 
 > 共通の表記規約・反 AI 一覧・ログやチャット画面の書式は `novel-writing` skill が正本です。
-> 近未来日常・スローライフ要素なら `genre-slice-of-life`、SF ラブコメなら `genre-romance` を併用します。
+> 近未来日常・スローライフ要素なら `genre-slice-of-life`、SF ラブコメなら `genre-romance`、ループや特殊ガジェットの謎解き・頭脳戦なら `genre-mystery`、宇宙ホラー・怪異なら `genre-horror`、惑星開拓・艦隊戦記なら `genre-chronicle` を併用します。
 
 ---
 
