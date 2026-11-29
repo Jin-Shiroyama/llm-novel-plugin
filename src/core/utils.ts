@@ -848,6 +848,7 @@ export function recommendedGenreSkills(genre: string | undefined | null): GenreS
   if (YOUTH_DRAMA_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-youth-drama")
   if (EASTERN_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-eastern")
   if (CHRONICLE_GENRE_KEYWORDS.some((k) => norm.includes(k))) skills.push("genre-chronicle")
+  if (skills.length === 0 && norm.includes("青春")) skills.push("genre-youth-drama")
   return skills
 }
 

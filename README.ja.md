@@ -1,6 +1,6 @@
 # llm-novel-plugin
 
-ライトノベル・Web小説（ファンタジー、SF、ラブコメ、学園日常、スローライフ、二次創作）の執筆に特化した LLM 向けプラグインです。
+ライトノベル・Web小説（ファンタジー、SF、ラブコメ、日常・スローライフ、ミステリ・頭脳戦、ホラー・怪異、青春ドラマ・創作・競技、後宮・和風あやかし、内政・領地経営・戦記、二次創作）の執筆に特化した LLM 向けプラグインです。
 現在は **OpenCode プラグイン** として利用できます。ツール実行層（`./tools`）とコア層（`./core`）をハーネス非依存に分離しているため、将来の **MCP サーバー化** にも対応できる設計です（コマンド・スキル・エージェントの進行定義は現在 OpenCode 向け）。
 
 ## 主な特徴
@@ -19,7 +19,7 @@
   - **投稿サイト向け書き出し**：カクヨム・小説家になろう・pixiv・青空文庫・HTML へのルビ変換、1話ずつの分割書き出し（`split: true`）と `index.txt` 生成、カクヨムのキャッチコピー文字数・タグ数チェックに対応。
 - **ジャンル特化スキル（オンデマンド読み込み）**
   - 共通：`novel-planning` / `novel-writing` / `novel-editing`
-  - ジャンル別：`genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `novel-fanfic`
+  - ジャンル別：`genre-fantasy` / `genre-romance` / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle` / `novel-fanfic`
 
 ## 導入と使い方（OpenCode）
 

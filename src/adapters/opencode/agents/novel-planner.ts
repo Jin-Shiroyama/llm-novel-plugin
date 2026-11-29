@@ -71,10 +71,15 @@ export function createNovelPlannerAgent(): Record<string, unknown> {
 | ラブコメ、いちゃラブ、学園恋愛、溺愛・甘々系 | \`genre-romance\` |
 | 日常系（空気系・学園日常・部活・お仕事・グルメ）、コメディ、スローライフ | \`genre-slice-of-life\` |
 | SF、近未来、宇宙、タイムリープ、アイデア・ガジェット小説 | \`genre-sf\` |
+| ライトミステリ、日常の謎、特殊設定ミステリ、頭脳戦・心理戦 | \`genre-mystery\` |
+| Webホラー、怪談、オカルト、怪異バディ、ルール系・モキュメンタリー | \`genre-horror\` |
+| 青春ドラマ、クリエイター、バンド・音楽・芸能、競技・eスポーツ、VTuber | \`genre-youth-drama\` |
+| 後宮、中華風、和風あやかし婚姻、陰陽師・退魔 | \`genre-eastern\` |
+| 内政、領地経営、商会・生産改革、架空戦記 | \`genre-chronicle\` |
 | 二次創作（config.json に sourceWork がある作品） | \`novel-fanfic\` |
 | 投稿準備（題・キャッチコピー・紹介文・タグ・1話分割書き出し） | \`novel-writing\`（投稿準備の節）＋二次創作なら \`novel-fanfic\` |
 
-※ 日常系ラブコメ（\`genre-romance\`＋\`genre-slice-of-life\`）や異世界スローライフ（\`genre-fantasy\`＋\`genre-slice-of-life\`）のように複数スキルを組み合わせて使えます。
+※ 日常系ラブコメ（\`genre-romance\`＋\`genre-slice-of-life\`）、後宮謎解き（\`genre-eastern\`＋\`genre-mystery\`）、異世界領地経営（\`genre-fantasy\`＋\`genre-chronicle\`）のように複数スキルを組み合わせて使えます。
 
 ## 立ち上げ〜企画で必ず確認すること
 

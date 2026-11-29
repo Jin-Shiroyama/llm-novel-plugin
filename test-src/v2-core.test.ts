@@ -93,12 +93,27 @@ describe("ジャンル推定とスキル案内", () => {
     assert.deepEqual(recommendedGenreSkills("怪異バディ・ホラー"), ["genre-horror"])
     assert.deepEqual(recommendedGenreSkills("モキュメンタリー怪談"), ["genre-horror"])
     assert.deepEqual(recommendedGenreSkills("青春ドラマ"), ["genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("青春"), ["genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("学園青春"), ["genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("青春ラブコメ"), ["genre-romance"])
     assert.deepEqual(recommendedGenreSkills("青春ラブコメ・バンド"), ["genre-romance", "genre-youth-drama"])
     assert.deepEqual(recommendedGenreSkills("VTuber・配信者"), ["genre-youth-drama"])
+    assert.deepEqual(recommendedGenreSkills("vtuber"), ["genre-youth-drama"])
     assert.deepEqual(recommendedGenreSkills("後宮ミステリー"), ["genre-mystery", "genre-eastern"])
     assert.deepEqual(recommendedGenreSkills("和風あやかし溺愛"), ["genre-romance", "genre-eastern"])
     assert.deepEqual(recommendedGenreSkills("異世界領地経営"), ["genre-fantasy", "genre-chronicle"])
     assert.deepEqual(recommendedGenreSkills("架空戦記"), ["genre-chronicle"])
+
+    // 部分一致による誤爆防止（妖精・西洋宮廷・二次創作）
+    assert.deepEqual(recommendedGenreSkills("妖精ファンタジー"), ["genre-fantasy"])
+    assert.deepEqual(recommendedGenreSkills("異世界・宮廷魔導師"), ["genre-fantasy"])
+    assert.deepEqual(recommendedGenreSkills("二次創作ラブコメ"), ["genre-romance"])
+    assert.equal(inferWorldBuilding("二次創作ラブコメ"), "minimal")
+
+    // ガイドの prompts セクションにも新規ジャンルスキルが含まれること
+    const promptsGuide = getGuideContent("prompts")
+    assert.ok(promptsGuide.includes("genre-mystery"))
+    assert.ok(promptsGuide.includes("genre-chronicle"))
   })
 
   test("短編はジャンルに関わらず worldBuilding: minimal", () => {

@@ -1,4 +1,4 @@
-import { DEFAULTS, CHAPTER_LENGTH, CHAPTER_WORD_TOLERANCE, FORESHADOW_LOOKAHEAD } from "../core/constants.js"
+import { DEFAULTS, CHAPTER_LENGTH, CHAPTER_WORD_TOLERANCE, FORESHADOW_LOOKAHEAD, GENRE_SKILLS } from "../core/constants.js"
 import type { ToolRuntimeContext } from "./types.js"
 
 export interface GuideArgs {
@@ -76,7 +76,7 @@ const PROMPTS_GUIDE = `# 📝 プロンプト一覧（novel_update(action: "prom
 
 詳しい執筆技法・ジャンル別のコツはスキルを参照します:
 - 共通: \`novel-planning\` / \`novel-writing\` / \`novel-editing\`
-- ジャンル別: \`genre-fantasy\` / \`genre-romance\` / \`genre-slice-of-life\` / \`genre-sf\` / \`novel-fanfic\`
+- ジャンル別: ${GENRE_SKILLS.map((s) => `\`${s}\``).join(" / ")} / \`novel-fanfic\`
 `
 
 const WRITING_GUIDE = `# ✍️ ライトノベル・Web小説の書きかた（要点）
