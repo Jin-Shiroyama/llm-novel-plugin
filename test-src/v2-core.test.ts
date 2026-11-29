@@ -655,11 +655,15 @@ describe("企画書・舞台設定の優先枠配分（doc-sections）", () => {
     assert.ok(tonePart && tonePart.priority === true)
     assert.ok(tonePart.content.includes("素直になれない照れ隠しと時間の制約"))
 
+    const unfilledFrictionLine = CONCEPT_TEMPLATE.split("\n").find((l) =>
+      l.includes("物語を動かす摩擦・ままならなさ"),
+    )
+    assert.ok(unfilledFrictionLine)
     const withUnfilledFriction = `# 『テスト』作品企画書
 
 ## トーンと NG ライン
 - **全体の雰囲気**：笑える・掛け合い
-- **物語を動かす摩擦・ままならなさ**：[この作品の軽さに合う引っかかり（例：照れ隠し・小さな勘違い・スキルの制約や条件・時間の縛り・無害なこだわりのぶつかり）。純粋な空気系・いちゃラブなら「小さなハプニングやシチュエーション変化のみ」]
+${unfilledFrictionLine}
 - **NG ライン（やらないこと）**：重い過去や教訓を足さない
 `
     const partsUnfilled = conceptParts(withUnfilledFriction, CONCEPT_TEMPLATE)

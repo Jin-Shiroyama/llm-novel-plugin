@@ -66,7 +66,7 @@ export function createOpenCodePlugin(pluginRoot: string): Plugin {
             tone: z.string().optional()
               .describe("作品の雰囲気・読後感（例: 笑える・掛け合い、ニヤニヤ・甘い、ワクワク・爽快、熱いバトル、ほのぼの、知的興奮・SF、シリアス）。config.json と concept.md の両方に記録する"),
             seriousness: z.enum(SERIOUSNESS_LEVELS).optional()
-              .describe("シリアス度。light（軽快・明るめ：死・喪失・重い過去を勝手に足さない）/ balanced（エンタメ標準）/ serious（シリアス重視）。省略時はジャンルから推定"),
+              .describe("シリアス度。light（軽快・明るめ：掛け合いと心地よい余韻重視。死・喪失・重い過去を勝手に足さない）/ balanced（エンタメ標準：楽しさと見せ場の熱さの両立）/ serious（シリアス重視：本物の危機・葛藤と選択の重み）。省略時はジャンルから推定"),
             worldBuilding: z.enum(WORLD_BUILDING_MODES).optional()
               .describe("舞台・設定ファイルの扱い。minimal（ラブコメ・日常・短編など世界観工程を省略）/ standard（world-building.md を作成）。省略時はジャンルと構成型から推定"),
             indent: z.enum(INDENT_STYLES).optional()
