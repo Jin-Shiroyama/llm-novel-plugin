@@ -59,11 +59,36 @@ describe("parseCharacterUpdates", () => {
     assert.equal(r.ok, true)
   })
 
-  test("ことばづかい（speech の firstPerson / addressTerms）を受け付ける", () => {
+  test("ことばづかい（speech の firstPerson / politeness / baseline / addressTerms）を受け付ける", () => {
     const r = parseCharacterUpdates(
-      JSON.stringify({ updates: [{ name: "レン", changes: { speech: { firstPerson: "俺", addressTerms: { ドルガ: "ドルガ" } } } }] }),
+      JSON.stringify({
+        updates: [
+          {
+            name: "レン",
+            changes: {
+              speech: {
+                firstPerson: "俺",
+                politeness: "仲間にはため口",
+                baseline: "短く率直に話す",
+                addressTerms: { ドルガ: "ドルガ" },
+              },
+            },
+          },
+        ],
+      }),
     )
     assert.equal(r.ok, true)
+  })
+
+  test("speech の politeness / baseline は null 削除を受け付け、未知キーは断る", () => {
+    const del = parseCharacterUpdates(
+      JSON.stringify({ updates: [{ name: "レン", changes: { speech: { politeness: null, baseline: null } } }] }),
+    )
+    assert.equal(del.ok, true)
+    const bad = parseCharacterUpdates(
+      JSON.stringify({ updates: [{ name: "レン", changes: { speech: { catchphrases: "おい" } } }] }),
+    )
+    assert.equal(bad.ok, false)
   })
 
   test("変化なしの節（updates が空）と、置き換え（replace）と、null での削除を受け付ける", () => {

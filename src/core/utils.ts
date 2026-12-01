@@ -417,33 +417,173 @@ export interface SpeechProfile {
   firstPerson?: string
   secondPerson?: string
   politeness?: string
+  baseline?: string
+  fixedStyle?: string
+  catchphrases?: string
+  forbiddenSpeech?: string
+  dialogueSample?: string
+  legacySpeechNote?: string
   addressTerms: Array<{ target: string; term: string; politeness?: string }>
 }
 
-const SPEECH_FIELD_LINE = /^\s*[-*・]\s*(?:\*\*)?(一人称|二人称|丁寧さの基本)(?:\*\*)?\s*[：:]\s*(.*)$/
+const SPEECH_SECTION_HEADING = /^##\s+ことばづかい(?:\s|$)/
+const TOP_OR_SECOND_HEADING = /^#{1,2}\s+\S/
+const SPEECH_FIELD_LINE =
+  /^\s*[-*・]\s*(?:\*\*)?(一人称|二人称|丁寧さの基本|普段の喋り方|固定の語尾・話し方|固定の語尾|口癖・決めフレーズ|口癖|使わない言い回し|NG口調|台詞見本|語尾・口調・口癖|語尾・口調)(?:[（(][^）)\n]*[）)])?(?:\*\*)?(?:[（(][^）)\n]*[）)])?\s*[：:]\s*(.*)$/
 const ADDRESS_TABLE_HEADING = /^#{2,6}\s*相手ごとの呼び方/
+const DIALOGUE_SAMPLE_HEADING = /^#{2,6}\s*台詞見本/
+
+type SpeechFieldKey = Exclude<keyof SpeechProfile, "addressTerms">
+
+const SPEECH_FIELD_KEYS: Record<string, SpeechFieldKey> = {
+  一人称: "firstPerson",
+  二人称: "secondPerson",
+  丁寧さの基本: "politeness",
+  普段の喋り方: "baseline",
+  "固定の語尾・話し方": "fixedStyle",
+  固定の語尾: "fixedStyle",
+  "口癖・決めフレーズ": "catchphrases",
+  口癖: "catchphrases",
+  使わない言い回し: "forbiddenSpeech",
+  NG口調: "forbiddenSpeech",
+  台詞見本: "dialogueSample",
+  "語尾・口調・口癖": "legacySpeechNote",
+  "語尾・口調": "legacySpeechNote",
+}
+
+function isClosingCodeFence(trimmed: string, fence: { char: string; len: number }): boolean {
+  if (!trimmed.startsWith(fence.char.repeat(fence.len))) return false
+  for (let i = fence.len; i < trimmed.length; i++) {
+    if (trimmed[i] !== fence.char && !/\s/.test(trimmed[i])) return false
+  }
+  return true
+}
+
+function hasSpeechSectionOutsideFence(lines: string[]): boolean {
+  let fence: { char: string; len: number } | null = null
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (fence) {
+      if (isClosingCodeFence(trimmed, fence)) fence = null
+      continue
+    }
+    const open = trimmed.match(/^(`{3,}|~{3,})/)
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length }
+      continue
+    }
+    if (SPEECH_SECTION_HEADING.test(trimmed)) return true
+  }
+  return false
+}
 
 /** キャラクターシートからことばづかいを読み取る。記入された項目が無ければ null */
 export function extractSpeechProfile(content: string): SpeechProfile | null {
   const profile: SpeechProfile = { addressTerms: [] }
-  const keys = { 一人称: "firstPerson", 二人称: "secondPerson", 丁寧さの基本: "politeness" } as const
-  const lines = content.split("\n")
+  const sampleLines: string[] = []
+  const lines = content.replace(/\r\n/g, "\n").split("\n")
+  const hasSpeechSection = hasSpeechSectionOutsideFence(lines)
+  let inSpeechSection = !hasSpeechSection
+  let fence: { char: string; len: number } | null = null
   let inTable = false
   let headerSeen = false
+  let inSampleBullet = false
+  let inSampleHeading = false
   for (const line of lines) {
-    const field = line.match(SPEECH_FIELD_LINE)
-    if (field) {
-      const value = field[2].trim()
-      if (!isPlaceholderValue(value)) profile[keys[field[1] as keyof typeof keys]] = value
+    const trimmed = line.trim()
+
+    if (fence) {
+      if (isClosingCodeFence(trimmed, fence)) {
+        fence = null
+        continue
+      }
+      if (inSpeechSection && inSampleHeading && trimmed.length > 0 && !trimmed.startsWith(">")) {
+        const item = trimmed.replace(/^[-*・]\s*/, "").trim()
+        if (!isPlaceholderValue(item)) sampleLines.push(item)
+      }
       continue
     }
+
+    const openFence = trimmed.match(/^(`{3,}|~{3,})/)
+    if (openFence) {
+      fence = { char: openFence[1][0], len: openFence[1].length }
+      inSampleBullet = false
+      continue
+    }
+
+    if (hasSpeechSection) {
+      if (SPEECH_SECTION_HEADING.test(trimmed)) {
+        inSpeechSection = true
+        inTable = false
+        inSampleBullet = false
+        inSampleHeading = false
+        continue
+      }
+      if (
+        inSpeechSection &&
+        TOP_OR_SECOND_HEADING.test(trimmed) &&
+        !ADDRESS_TABLE_HEADING.test(trimmed) &&
+        !DIALOGUE_SAMPLE_HEADING.test(trimmed)
+      ) {
+        inSpeechSection = false
+        inTable = false
+        inSampleBullet = false
+        inSampleHeading = false
+        continue
+      }
+      if (!inSpeechSection) continue
+    }
+
+    if (inSampleBullet) {
+      if (trimmed.length === 0 || /^#/.test(trimmed) || /^[-*・]/.test(line) || SPEECH_FIELD_LINE.test(line)) {
+        inSampleBullet = false
+      } else if (/^\s+/.test(line)) {
+        const item = trimmed.replace(/^[-*・]\s*/, "").trim()
+        if (!isPlaceholderValue(item)) sampleLines.push(item)
+        continue
+      } else {
+        inSampleBullet = false
+      }
+    }
+
+    if (inSampleHeading) {
+      if (/^#/.test(trimmed)) {
+        inSampleHeading = false
+      } else {
+        if (trimmed.length > 0 && !trimmed.startsWith(">")) {
+          const item = trimmed.replace(/^[-*・]\s*/, "").trim()
+          if (!isPlaceholderValue(item)) sampleLines.push(item)
+        }
+        continue
+      }
+    }
+
+    const field = line.match(SPEECH_FIELD_LINE)
+    if (field) {
+      inTable = false
+      const key = SPEECH_FIELD_KEYS[field[1]]
+      const value = field[2].trim()
+      if (key === "dialogueSample") {
+        inSampleBullet = true
+        if (!isPlaceholderValue(value)) sampleLines.push(value)
+      } else if (key && !isPlaceholderValue(value)) {
+        profile[key] = value
+      }
+      continue
+    }
+
+    if (DIALOGUE_SAMPLE_HEADING.test(line)) {
+      inSampleHeading = true
+      inTable = false
+      continue
+    }
+
     if (ADDRESS_TABLE_HEADING.test(line)) {
       inTable = true
       headerSeen = false
       continue
     }
     if (!inTable) continue
-    const trimmed = line.trim()
     if (/^#/.test(trimmed)) {
       inTable = false
       continue
@@ -462,10 +602,17 @@ export function extractSpeechProfile(content: string): SpeechProfile | null {
     if (isPlaceholderValue(target) || isPlaceholderValue(term)) continue
     profile.addressTerms.push(isPlaceholderValue(politeness) ? { target, term } : { target, term, politeness })
   }
+  if (sampleLines.length > 0) profile.dialogueSample = sampleLines.join("\n")
   const filled =
     profile.firstPerson !== undefined ||
     profile.secondPerson !== undefined ||
     profile.politeness !== undefined ||
+    profile.baseline !== undefined ||
+    profile.fixedStyle !== undefined ||
+    profile.catchphrases !== undefined ||
+    profile.forbiddenSpeech !== undefined ||
+    profile.dialogueSample !== undefined ||
+    profile.legacySpeechNote !== undefined ||
     profile.addressTerms.length > 0
   return filled ? profile : null
 }

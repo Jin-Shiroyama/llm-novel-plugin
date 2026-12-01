@@ -79,6 +79,8 @@ const addRemove = z
 const speechChangesSchema = z
   .object({
     firstPerson: stateTextOrNull.optional(),
+    politeness: stateTextOrNull.optional(),
+    baseline: stateTextOrNull.optional(),
     addressTerms: z.record(stateTextOrNull).optional(),
   })
   .strict()
@@ -135,7 +137,7 @@ export const CHARACTER_STATE_KEYS =
   "status（active / deceased / missing / retired）, physicalState, mentalState, " +
   "attributes（{ 項目: 値 }。現在地・服装など、作品に合わせて名前を決める）, " +
   "lists（{ 一覧の名前: { added, removed } }。所持品・できることなど）, relationships（{ 相手: 関係 }）, " +
-  "speech（{ firstPerson, addressTerms: { 相手: いまの呼び方 } }。人物設定から変わったときだけ）, " +
+  "speech（{ firstPerson, politeness, baseline, addressTerms: { 相手: いまの呼び方 } }。人物設定から変わったときだけ。相手ごとの丁寧さも変わったときは呼び方に「ハル（ため口）」のように添える）, " +
   "events（この章・節の出来事。文字列の配列）。値に null を渡すとその欄を消す"
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string }

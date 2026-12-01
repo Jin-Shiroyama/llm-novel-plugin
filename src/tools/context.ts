@@ -275,7 +275,7 @@ export async function novelContextExecute(
   const speech = buildSpeechContext(index, relevantDocs, states, ranks, unit)
   if (speech.length) {
     context += `## 🗣️ ことばづかい (P1 — 口調と距離感を保つ)\n`
-    context += `台詞と、一人称の語りなら地の文も、このとおりに書きます。呼び方や敬語が変わるときは理由になる出来事を本文に置き、novel_update(character-state) の speech を更新します。\n`
+    context += `台詞と、一人称の語りなら地の文も、このとおりに書きます。「普段の喋り方」をベースラインに保ち（説明や議論でも崩さない）、「固定の語尾・話し方」は常時維持します。「口癖・決めフレーズ」はここぞの場面だけに留め、「台詞見本」の文言は本文へコピーせず語気とリズムだけ合わせてください。一人称・丁寧さ・普段の喋り方・呼び方が変わるときは理由になる出来事を本文に置き、novel_update(character-state) の speech を更新します。\n`
     context += clipParts(speech, "speech")
     context += "\n\n"
   }
@@ -545,6 +545,37 @@ function buildCharacterStateContext(
   return out
 }
 
+const NONE_SPEECH_VALUE = /^[「『]?(?:なし|特になし|無し|特に無し)[」』]?。?$/
+
+function isEmptySpeechRule(value: string | undefined): boolean {
+  if (!value) return true
+  return NONE_SPEECH_VALUE.test(value.trim())
+}
+
+function hasTrailingParentheticalNote(term: string): boolean {
+  const t = term.trim()
+  if (!t.endsWith("）") && !t.endsWith(")")) return false
+  let quote: "」" | "』" | null = null
+  let depth = 0
+  let lastTopOpen = -1
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i]
+    if (quote) {
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "「") quote = "」"
+    else if (ch === "『") quote = "』"
+    else if (ch === "（" || ch === "(") {
+      if (depth === 0) lastTopOpen = i
+      depth++
+    } else if (ch === "）" || ch === ")") {
+      if (depth > 0) depth--
+    }
+  }
+  return quote === null && depth === 0 && lastTopOpen > 0
+}
+
 function buildSpeechContext(
   index: CharacterIndex,
   relevantDocs: CharacterDoc[],
@@ -560,7 +591,14 @@ function buildSpeechContext(
     entries.push({ name: doc.label, profile, state })
   }
   for (const state of states) {
-    if (!state.firstPerson && Object.keys(state.addressTerms).length === 0) continue
+    if (
+      !state.firstPerson &&
+      !state.politeness &&
+      !state.baseline &&
+      Object.keys(state.addressTerms).length === 0
+    ) {
+      continue
+    }
     if (resolveCharacterName(index, state.name).kind !== "unknown") continue
     if (!ranks.has(state.name)) continue
     entries.push({ name: state.name, profile: { addressTerms: [] }, state })
@@ -580,7 +618,39 @@ function buildSpeechContext(
       fields.push(`一人称: ${firstPerson}${mark}`)
     }
     if (profile.secondPerson) fields.push(`二人称: ${profile.secondPerson}`)
-    if (profile.politeness) fields.push(`丁寧さ: ${profile.politeness}`)
+    const politeness = state?.politeness ?? profile.politeness
+    if (politeness) {
+      const mark = state?.politeness && state.politeness !== profile.politeness ? changed("politeness") : ""
+      fields.push(`丁寧さ: ${politeness}${mark}`)
+    }
+
+    const details: string[] = []
+    const baseline = state?.baseline ?? profile.baseline
+    if (!isEmptySpeechRule(baseline)) {
+      const mark = state?.baseline && state.baseline !== profile.baseline ? changed("baseline") : ""
+      details.push(`普段の喋り方: ${baseline}${mark}`)
+    }
+    if (!isEmptySpeechRule(profile.fixedStyle)) {
+      details.push(`固定の語尾・話し方（常時維持）: ${profile.fixedStyle}`)
+    }
+    if (!isEmptySpeechRule(profile.catchphrases)) {
+      details.push(`口癖・決めフレーズ（場面限定・連発禁止）: ${profile.catchphrases}`)
+    }
+    if (!isEmptySpeechRule(profile.forbiddenSpeech)) {
+      details.push(`使わない言い回し（NG口調）: ${profile.forbiddenSpeech}`)
+    }
+    if (!isEmptySpeechRule(profile.dialogueSample)) {
+      const sample = profile.dialogueSample!
+      if (sample.includes("\n")) {
+        const indented = sample.split("\n").map((line) => `  ${line}`).join("\n")
+        details.push(`台詞見本（語気とリズムのみ参照・文言の使い回し禁止）:\n${indented}`)
+      } else {
+        details.push(`台詞見本（語気とリズムのみ参照・文言の使い回し禁止）: ${sample}`)
+      }
+    }
+    if (!isEmptySpeechRule(profile.legacySpeechNote)) {
+      details.push(`口調・口癖（旧形式）: ${profile.legacySpeechNote}`)
+    }
 
     const rows = profile.addressTerms.map((r) => {
       const target = resolveCharacterName(index, r.target)
@@ -589,15 +659,23 @@ function buildSpeechContext(
     for (const [target, term] of Object.entries(state?.addressTerms ?? {})) {
       const row = rows.find((r) => r.target === target)
       if (!row) rows.push({ target, term, mark: changed(`addressTerms.${target}`) })
-      else if (row.term !== term) Object.assign(row, { term, politeness: undefined, mark: changed(`addressTerms.${target}`) })
+      else if (row.term !== term) {
+        Object.assign(row, {
+          term,
+          ...(hasTrailingParentheticalNote(term) ? { politeness: undefined } : {}),
+          mark: changed(`addressTerms.${target}`),
+        })
+      }
     }
 
-    if (fields.length === 0 && rows.length === 0) continue
-    let block = fields.join(" ／ ")
+    if (fields.length === 0 && details.length === 0 && rows.length === 0) continue
+    const parts: string[] = []
+    if (fields.length > 0) parts.push(fields.join(" ／ "))
+    parts.push(...details)
     for (const r of rows) {
-      block += `${block ? "\n" : ""}  - ${r.target} → ${r.term}${r.politeness ? `（${r.politeness}）` : ""}${r.mark}`
+      parts.push(`  - ${r.target} → ${r.term}${r.politeness ? `（${r.politeness}）` : ""}${r.mark}`)
     }
-    blocks.push({ label: name, content: block, rank: ranks.get(name) ?? 4 })
+    blocks.push({ label: name, content: parts.join("\n"), rank: ranks.get(name) ?? 4 })
   }
   // 複数人は clipDocParts の見出しに名前が出る。一人のときだけ本文にも付ける。
   if (blocks.length === 1) {

@@ -102,6 +102,8 @@ export interface ResolvedCharacter {
   lists: Record<string, string[]>
   relationships: Record<string, string>
   firstPerson?: string
+  politeness?: string
+  baseline?: string
   addressTerms: Record<string, string>
   /** 読む順番の出来事 */
   events: CharacterEvent[]
@@ -205,7 +207,10 @@ function resolve(file: CharacterStateFile, include: (s: ManuscriptSection) => bo
 
 /** 1つの節の差分を状態に当てる。値が変わった欄だけ changedAt を進める */
 function applyChanges(c: ResolvedCharacter, changes: CharacterChanges, at: ManuscriptSection): void {
-  const setValue = (key: "status" | "physicalState" | "mentalState" | "firstPerson", value: string | null | undefined) => {
+  const setValue = (
+    key: "status" | "physicalState" | "mentalState" | "firstPerson" | "politeness" | "baseline",
+    value: string | null | undefined,
+  ) => {
     if (value === undefined) return
     const record = c as unknown as Record<string, unknown>
     if (value === null) {
@@ -232,6 +237,8 @@ function applyChanges(c: ResolvedCharacter, changes: CharacterChanges, at: Manus
   setValue("physicalState", changes.physicalState)
   setValue("mentalState", changes.mentalState)
   setValue("firstPerson", changes.speech?.firstPerson)
+  setValue("politeness", changes.speech?.politeness)
+  setValue("baseline", changes.speech?.baseline)
   setMap("attributes", changes.attributes)
   setMap("relationships", changes.relationships)
   setMap("addressTerms", changes.speech?.addressTerms)
@@ -267,6 +274,8 @@ export function mergeChanges(base: CharacterChanges, extra: CharacterChanges): C
   if (extra.speech) {
     const speech = { ...base.speech }
     if (extra.speech.firstPerson !== undefined) speech.firstPerson = extra.speech.firstPerson
+    if (extra.speech.politeness !== undefined) speech.politeness = extra.speech.politeness
+    if (extra.speech.baseline !== undefined) speech.baseline = extra.speech.baseline
     if (extra.speech.addressTerms) speech.addressTerms = { ...base.speech?.addressTerms, ...extra.speech.addressTerms }
     out.speech = speech
   }
@@ -321,7 +330,7 @@ export function describeStateChange(before: ResolvedCharacter | undefined, after
   const out: string[] = []
   const b = before
   const a = after
-  for (const key of ["status", "physicalState", "mentalState", "firstPerson"] as const) {
+  for (const key of ["status", "physicalState", "mentalState", "firstPerson", "politeness", "baseline"] as const) {
     if (b?.[key] !== a?.[key] && !(key === "status" && (b?.status ?? "active") === (a?.status ?? "active"))) out.push(key)
   }
   for (const key of ["attributes", "relationships", "addressTerms"] as const) {
