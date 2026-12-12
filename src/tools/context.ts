@@ -14,7 +14,6 @@ import {
   parseScenes,
   clipDocParts,
   selectForeshadowReminders,
-  extractSpeechProfile,
   isShortForm,
   isSerial,
   storyModeOf,
@@ -29,8 +28,6 @@ import type {
   NovelConfig,
   DocPart,
   ForeshadowReminder,
-  CharacterDoc,
-  SpeechProfile,
 } from "../core/utils.js"
 import { DEFAULTS, CHAPTER_WORD_TOLERANCE } from "../core/constants.js"
 import {
@@ -73,7 +70,12 @@ import type { ResolvedCharacter } from "../core/character-state.js"
 import { sourceWorkOf, readCanonParts } from "../core/canon.js"
 import type { LimitKey, Seriousness, ChapterUnit } from "../core/constants.js"
 import { buildCharacterIndex, characterRanks, resolveCharacterName } from "../core/character-names.js"
-import type { CharacterIndex } from "../core/character-names.js"
+import {
+  renderSpeechContext,
+  findDuplicateCharacterDocs,
+  formatDuplicateCharacterWarning,
+  stripExtractedSpeechSection,
+} from "../core/speech.js"
 import { resolvePovContext, withoutPovFields } from "../core/pov.js"
 import {
   extractChapterEnding,
@@ -255,7 +257,15 @@ export async function novelContextExecute(
     ...p, label: "一覧・関係性（profiles.md）", rank: 4,
   }))
   const characterParts = [
-    ...relevantDocs.map(d => ({ ...d, label: d.canon ? `${d.label}（原作の人物）` : d.label, content: d.canon ? `（原作の人物）\n${d.content}` : d.content, rank: ranks.get(d.label) })),
+    ...relevantDocs.map((d) => {
+      const stripped = stripExtractedSpeechSection(d.content)
+      return {
+        ...d,
+        label: d.canon ? `${d.label}（原作の人物）` : d.label,
+        content: d.canon ? `（原作の人物）\n${stripped}` : stripped,
+        rank: ranks.get(d.label),
+      }
+    }),
     ...profileParts,
   ]
   if (allCharacterDocs.length > 0 || characterParts.length > 0) {
@@ -268,15 +278,29 @@ export async function novelContextExecute(
     }
     context += clipParts(characterParts, "characterProfiles") + "\n\n"
   }
+  const duplicateDocs = findDuplicateCharacterDocs(relevantDocs)
+  for (const dup of duplicateDocs) {
+    context += `⚠️ ${formatDuplicateCharacterWarning(dup)}\n`
+  }
+  if (duplicateDocs.length > 0) context += "\n"
   for (const warning of normalized?.warnings ?? []) context += `⚠️ 人物名の記録: ${warning}\n`
   if (normalized?.warnings.length) context += "\n"
 
   // --- ことばづかい（P1） ---
-  const speech = buildSpeechContext(index, relevantDocs, states, ranks, unit)
-  if (speech.length) {
+  const speechText = renderSpeechContext({
+    index,
+    relevantDocs,
+    states,
+    ranks,
+    unit,
+    limit: resolveLimit(config, "speech"),
+    chapterText,
+    tail,
+  })
+  if (speechText) {
     context += `## 🗣️ ことばづかい (P1 — 口調と距離感を保つ)\n`
-    context += `台詞と、一人称の語りなら地の文も、このとおりに書きます。「普段の喋り方」をベースラインに保ち（説明や議論でも崩さない）、「固定の語尾・話し方」は常時維持します。「口癖・決めフレーズ」はここぞの場面だけに留め、「台詞見本」の文言は本文へコピーせず語気とリズムだけ合わせてください。一人称・丁寧さ・普段の喋り方・呼び方が変わるときは理由になる出来事を本文に置き、novel_update(character-state) の speech を更新します。\n`
-    context += clipParts(speech, "speech")
+    context += `台詞と、一人称の語りなら地の文も、このとおりに書きます。「普段の喋り方」をベースラインに保ち（説明や議論でも崩さない）、「固定の語尾・話し方」は常時維持し、「使わない言い回し（NG口調）」は避けます。「口癖・決めフレーズ」はここぞの場面だけに留め、「台詞見本」の文言は本文へコピーせず語気とリズムだけ合わせてください。呼び方の「［変わるとき: …］」は場面ごとの使い分け、または将来の変化条件です（プロットに無い関係変化の先取りはせず、一人称・丁寧さ・普段の喋り方・呼び方が実際に変わる展開を書くときだけ理由になる出来事を本文に置き、novel_update(character-state) の speech を更新します）。\n`
+    context += speechText
     context += "\n\n"
   }
 
@@ -543,146 +567,6 @@ function buildCharacterStateContext(
     out += `\n…（枠が足りず省略: ${p.join("、")}。limits.characterState で枠を広げられます）`
   }
   return out
-}
-
-const NONE_SPEECH_VALUE = /^[「『]?(?:なし|特になし|無し|特に無し)[」』]?。?$/
-
-function isEmptySpeechRule(value: string | undefined): boolean {
-  if (!value) return true
-  return NONE_SPEECH_VALUE.test(value.trim())
-}
-
-function hasTrailingParentheticalNote(term: string): boolean {
-  const t = term.trim()
-  if (!t.endsWith("）") && !t.endsWith(")")) return false
-  let quote: "」" | "』" | null = null
-  let depth = 0
-  let lastTopOpen = -1
-  for (let i = 0; i < t.length; i++) {
-    const ch = t[i]
-    if (quote) {
-      if (ch === quote) quote = null
-      continue
-    }
-    if (ch === "「") quote = "」"
-    else if (ch === "『") quote = "』"
-    else if (ch === "（" || ch === "(") {
-      if (depth === 0) lastTopOpen = i
-      depth++
-    } else if (ch === "）" || ch === ")") {
-      if (depth > 0) depth--
-    }
-  }
-  return quote === null && depth === 0 && lastTopOpen > 0
-}
-
-function buildSpeechContext(
-  index: CharacterIndex,
-  relevantDocs: CharacterDoc[],
-  states: ResolvedCharacter[],
-  ranks: Map<string, number>,
-  unit: ChapterUnit,
-): DocPart[] {
-  const entries: Array<{ name: string; profile: SpeechProfile; state?: ResolvedCharacter }> = []
-  for (const doc of relevantDocs) {
-    if (doc.canon && relevantDocs.some((d) => !d.canon && d.label === doc.label)) continue
-    const state = states.find((s) => s.name === doc.label)
-    const profile = extractSpeechProfile(doc.content) ?? { addressTerms: [] }
-    entries.push({ name: doc.label, profile, state })
-  }
-  for (const state of states) {
-    if (
-      !state.firstPerson &&
-      !state.politeness &&
-      !state.baseline &&
-      Object.keys(state.addressTerms).length === 0
-    ) {
-      continue
-    }
-    if (resolveCharacterName(index, state.name).kind !== "unknown") continue
-    if (!ranks.has(state.name)) continue
-    entries.push({ name: state.name, profile: { addressTerms: [] }, state })
-  }
-
-  entries.sort((a, b) => (ranks.get(a.name) ?? 4) - (ranks.get(b.name) ?? 4))
-  const blocks: DocPart[] = []
-  for (const { name, profile, state } of entries) {
-    const changed = (field: string) => {
-      const at = state?.changedAt[field]
-      return at ? `（${sectionLabel(at, unit)}で変更）` : "（記録で変更）"
-    }
-    const fields: string[] = []
-    const firstPerson = state?.firstPerson ?? profile.firstPerson
-    if (firstPerson) {
-      const mark = state?.firstPerson && state.firstPerson !== profile.firstPerson ? changed("firstPerson") : ""
-      fields.push(`一人称: ${firstPerson}${mark}`)
-    }
-    if (profile.secondPerson) fields.push(`二人称: ${profile.secondPerson}`)
-    const politeness = state?.politeness ?? profile.politeness
-    if (politeness) {
-      const mark = state?.politeness && state.politeness !== profile.politeness ? changed("politeness") : ""
-      fields.push(`丁寧さ: ${politeness}${mark}`)
-    }
-
-    const details: string[] = []
-    const baseline = state?.baseline ?? profile.baseline
-    if (!isEmptySpeechRule(baseline)) {
-      const mark = state?.baseline && state.baseline !== profile.baseline ? changed("baseline") : ""
-      details.push(`普段の喋り方: ${baseline}${mark}`)
-    }
-    if (!isEmptySpeechRule(profile.fixedStyle)) {
-      details.push(`固定の語尾・話し方（常時維持）: ${profile.fixedStyle}`)
-    }
-    if (!isEmptySpeechRule(profile.catchphrases)) {
-      details.push(`口癖・決めフレーズ（場面限定・連発禁止）: ${profile.catchphrases}`)
-    }
-    if (!isEmptySpeechRule(profile.forbiddenSpeech)) {
-      details.push(`使わない言い回し（NG口調）: ${profile.forbiddenSpeech}`)
-    }
-    if (!isEmptySpeechRule(profile.dialogueSample)) {
-      const sample = profile.dialogueSample!
-      if (sample.includes("\n")) {
-        const indented = sample.split("\n").map((line) => `  ${line}`).join("\n")
-        details.push(`台詞見本（語気とリズムのみ参照・文言の使い回し禁止）:\n${indented}`)
-      } else {
-        details.push(`台詞見本（語気とリズムのみ参照・文言の使い回し禁止）: ${sample}`)
-      }
-    }
-    if (!isEmptySpeechRule(profile.legacySpeechNote)) {
-      details.push(`口調・口癖（旧形式）: ${profile.legacySpeechNote}`)
-    }
-
-    const rows = profile.addressTerms.map((r) => {
-      const target = resolveCharacterName(index, r.target)
-      return { ...r, target: target.kind === "resolved" ? target.name : r.target, mark: "" }
-    })
-    for (const [target, term] of Object.entries(state?.addressTerms ?? {})) {
-      const row = rows.find((r) => r.target === target)
-      if (!row) rows.push({ target, term, mark: changed(`addressTerms.${target}`) })
-      else if (row.term !== term) {
-        Object.assign(row, {
-          term,
-          ...(hasTrailingParentheticalNote(term) ? { politeness: undefined } : {}),
-          mark: changed(`addressTerms.${target}`),
-        })
-      }
-    }
-
-    if (fields.length === 0 && details.length === 0 && rows.length === 0) continue
-    const parts: string[] = []
-    if (fields.length > 0) parts.push(fields.join(" ／ "))
-    parts.push(...details)
-    for (const r of rows) {
-      parts.push(`  - ${r.target} → ${r.term}${r.politeness ? `（${r.politeness}）` : ""}${r.mark}`)
-    }
-    blocks.push({ label: name, content: parts.join("\n"), rank: ranks.get(name) ?? 4 })
-  }
-  // 複数人は clipDocParts の見出しに名前が出る。一人のときだけ本文にも付ける。
-  if (blocks.length === 1) {
-    const block = blocks[0]
-    block.content = `**${block.label}**${block.content.startsWith("  - ") ? "\n" : " — "}${block.content}`
-  }
-  return blocks
 }
 
 /** 話別（章別）プロットから該当する話・節の記述を抜き出す。「## 第1話」「## 第1章」の両対応 */

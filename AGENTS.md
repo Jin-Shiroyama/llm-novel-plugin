@@ -30,6 +30,7 @@ llm-novel-plugin/
 │   │   ├── character-state.ts            # 人物状態の章・節ごと差分管理
 │   │   ├── character-names.ts            # 人物名の照合・優先度付け・同一人物解決
 │   │   ├── name-fields.ts                # キャラシートの名前欄・呼称欄パーサ
+│   │   ├── speech.ts                     # ことばづかいの抽出・段階的省略・診断
 │   │   ├── pov.ts                        # 視点人物・登場人物指定の継承解決と検証
 │   │   ├── sections.ts                   # プロローグ・幕間・エピローグ・部
 │   │   ├── ruby.ts                       # ルビ・傍点の解析と投稿先別変換
@@ -86,6 +87,7 @@ llm-novel-plugin/
 │   └── specs/                            # 詳細仕様
 │       ├── character-name-matching.md    # 人物名照合・解決仕様
 │       ├── pov-context.md                # 視点人物継承・資料優先枠仕様
+│       ├── speech-context.md             # ことばづかい抽出・段階的省略・重複／診断仕様
 │       └── typography-autofix.md         # 表記点検・自動整形仕様
 ├── examples/                             # 評価用・参考用の見本作品（執筆直前の writing 状態）
 │   ├── romcom-light/                     # ラブコメ・軽快（episodic / light / minimal / indent: none）
@@ -151,8 +153,9 @@ pnpm check:ja    # 簡体字・中国語残存チェック
 - 既存の名前の揺れは差分適用前に読み込み側で解決する。更新対象でない節の名前は書き換えない。
 - 人物資料は任意の視点人物・明示された登場人物、当話の強い一致・弱い一致、前の節の強い一致・弱い一致、人物一覧の順に枠を配分する。視点はシーン → 話・節 → defaultPovCharacter の順に継承し、`なし` で停止する。
 - 呼称はキャラ作成時に必須として案内する。未記入でも作品を読み込めるが、`novel_status` で通知する。
+- ことばづかいは「相手ごとの呼び方」4列目（無変化表記を除く）まで抽出し、`state.json` で上書き後は旧4列目を自動で隠す。枠超過時は非登場相手の呼び方 → 4列目補足 → 台詞見本 → 口癖の順に削り、NG口調と登場相手の呼び方を保護する。`characters/` と `canon/characters/` の同名重複・`canon/characters/` の台詞見本混入・ことばづかい内の確認日／出典メモ混入・肥大化は `novel_status` で警告する。
 - 自動整形の規則と有効化条件を分離する。実装・ツール説明の既定値は `DEFAULT_AUTO_FIX` を参照し、有効な場合に点検結果の修正案を適用する。未収束時は原文を返してそのファイルの保存を止める。
-- 詳細と互換性は `docs/specs/character-name-matching.md`、`docs/specs/typography-autofix.md`、`docs/specs/pov-context.md` を参照する。
+- 詳細と互換性は `docs/specs/character-name-matching.md`、`docs/specs/typography-autofix.md`、`docs/specs/pov-context.md`、`docs/specs/speech-context.md` を参照する。
 
 ## 残る制約
 

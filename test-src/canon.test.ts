@@ -197,7 +197,7 @@ describe("原作の人物（canon/characters/）", () => {
     assert.doesNotMatch(out, /王都の衛兵/)
   })
 
-  test("同じ名前がこの作品の人物設定にもあれば、ことばづかいはこの作品の設定を使う", async () => {
+  test("同じ名前がこの作品の人物設定にもあれば、ことばづかいはこの作品の設定を使い重複を警告する", async () => {
     const dir = makeProject({
       "config.json": config({ sourceWork: "灰の塔" }),
       "outline-detailed.md": OUTLINE,
@@ -206,7 +206,33 @@ describe("原作の人物（canon/characters/）", () => {
     })
     const out = await context(dir)
     assert.match(out, /\*\*レンカ\*\* — 一人称: 私/)
-    assert.doesNotMatch(out, /一人称: あたし ／/)
+    assert.doesNotMatch(out, /あたし/, "上書きされた canon 側の旧一人称が ## 👤 登場人物 にも残らないこと")
+    assert.match(out, /⚠️ 人物シートの重複: 「レンカ」.*characters\/レンカ\.md を使用/)
+  })
+
+  test("同名重複で作品側シートにことばづかいが無い（または『なし』のみの）場合は、canon 側へフォールバックして消失を防ぐ", async () => {
+    const dir = makeProject({
+      "config.json": config({ sourceWork: "灰の塔" }),
+      "outline-detailed.md": OUTLINE,
+      "canon/characters/レンカ.md": CANON_CHARACTER,
+      "characters/レンカ.md": "# レンカ\n\n## ことばづかい\n- **固定の語尾・話し方**：なし\n",
+    })
+    const out = await context(dir)
+    assert.match(out, /\*\*レンカ\*\* — 一人称: あたし ／ 二人称: あんた/)
+    assert.match(out, /⚠️ 人物シートの重複: 「レンカ」.*canon\/characters\/レンカ\.md を使用（characters\/ 側が未記入のためフォールバック）/)
+  })
+
+  test("同名重複で両方ともことばづかい未記入の場合は『両方とも未記入』と正確に示す", async () => {
+    const dir = makeProject({
+      "config.json": config({ sourceWork: "灰の塔" }),
+      "outline-detailed.md": OUTLINE,
+      "canon/characters/レンカ.md": "# レンカ\n\n原作の居候。\n",
+      "characters/レンカ.md": "# レンカ\n\nこの作品でのメモ。\n",
+    })
+    const out = await context(dir)
+    assert.match(out, /⚠️ 人物シートの重複: 「レンカ」.*ことばづかいは両方とも未記入/)
+    const status = await novelStatusExecute({}, ctx(dir))
+    assert.match(status, /人物シートの重複: 「レンカ」.*ことばづかいは両方とも未記入/)
   })
 
   test("雛形のことばづかいは人物設定と同じ形で読め、記入例を呼称として拾わない", () => {
