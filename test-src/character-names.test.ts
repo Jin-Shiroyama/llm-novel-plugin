@@ -221,7 +221,11 @@ test("シート未登録の記録名を含め、シート・状態・口調に�
     "characters/佐伯悠真.md": "# 佐伯悠真\n- **呼称**：佐伯、悠真\n## ことばづかい\n- **一人称**：俺",
     "outline/chapter-002.md": "佐伯美咲が話す。",
   })
-  await update(ctx, 1, "佐伯美咲", { speech: { firstPerson: "わたし" } })
+  const report = await update(ctx, 1, "佐伯美咲", { speech: { firstPerson: "わたし" } })
+  assert.match(report, /ℹ️ 「佐伯美咲」はシート未登録の人物として扱います/)
+  assert.match(report, /既存人物の正式名・呼称を確認/)
+  assert.match(report, /キャラシートの作成・定義確認/)
+  assert.match(report, /novel-character-check/)
   const out = await novelContextExecute({ chapterNumber: 2, includePrompts: false }, ctx)
   assert.match(out, /\*\*佐伯美咲\*\* — 一人称: わたし/)
   assert.doesNotMatch(out, /一人称: 俺/)

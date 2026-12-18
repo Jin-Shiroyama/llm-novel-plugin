@@ -75,7 +75,7 @@ const PROMPTS_GUIDE = `# 📝 プロンプト一覧（novel_update(action: "prom
 ※ 本文執筆の資料・条件は \`novel_context\` を使います（プロンプト取得は不要です）。
 
 詳しい執筆技法・ジャンル別のコツはスキルを参照します:
-- 共通: \`novel-planning\` / \`novel-writing\` / \`novel-editing\`
+- 共通: \`novel-planning\` / \`novel-writing\` / \`novel-editing\` / \`novel-character-check\`（未登場・新キャラ確認時・任意）
 - ジャンル別: ${GENRE_SKILLS.map((s) => `\`${s}\``).join(" / ")} / \`novel-fanfic\`
 `
 
@@ -142,6 +142,10 @@ const CHARACTERS_GUIDE = `# 👤 キャラクターの設計と管理
 1話書き終えたら \`novel_update(action: "character-state", chapterNumber: N)\` で変化した欄だけ記録します。
 - \`mentalState\` / \`physicalState\` / \`attributes\`（現在地・レベル・好感度など）/ \`lists\`（所持品・スキルなど）/ \`relationships\` / \`speech\`（一人称・丁寧さ・普段の喋り方・呼び方の変化）/ \`events\`
 - 変化が無かった話も \`{"updates": []}\` を渡して記録済みにします
+
+## 未登場・新キャラクターの確認（任意）
+
+物語の途中で初登場キャラやシート未作成の新キャラが出てきたときは、\`novel-character-check\` skill を使って既存人物の呼称漏れ・シート内容・新規定義の要否を確認できます（一時的なモブにはシート不要です）。
 `
 
 export function getGuideContent(section: string): string {

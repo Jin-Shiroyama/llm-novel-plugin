@@ -35,7 +35,11 @@ export function normalizeCharacterUpdates(updates: CharacterUpdate[], index: Cha
       return input
     }
     if (result.kind === "resolved" && result.name !== input) notices.add(`「${input}」を「${result.name}」として記録しました`)
-    if (owner && result.kind === "unknown") notices.add(`「${result.name}」はシート未登録の人物として扱います`)
+    if (owner && result.kind === "unknown") {
+      notices.add(
+        `「${result.name}」はシート未登録の人物として扱います。既存人物の正式名・呼称を確認し、新しい継続登場人物ならキャラシートの作成・定義確認を検討してください（novel-character-check）`,
+      )
+    }
     return result.name
   }
   const mapTargets = (map: Record<string, string | null> | undefined) => {

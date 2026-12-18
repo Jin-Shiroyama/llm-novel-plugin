@@ -18,7 +18,7 @@
   - **二次創作（`.novel/canon/`）**：原作の事実をモデルの記憶で補わず、手元の資料を正本として毎話注入・照合できます。
   - **投稿サイト向け書き出し**：カクヨム・小説家になろう・pixiv・青空文庫・HTML へのルビ変換、1話ずつの分割書き出し（`split: true`）と `index.txt` 生成、カクヨムのキャッチコピー文字数・タグ数チェックに対応。
 - **ジャンル特化スキル（オンデマンド読み込み）**
-  - 共通：`novel-planning` / `novel-writing` / `novel-editing`
+  - 共通：`novel-planning` / `novel-writing` / `novel-editing` / `novel-character-check`（未登場・新キャラ確認時・任意）
   - ジャンル別：`genre-fantasy` / `genre-romance`（色気・お色気派生：`genre-romance-sensual`） / `genre-slice-of-life` / `genre-sf` / `genre-mystery` / `genre-horror` / `genre-youth-drama` / `genre-eastern` / `genre-chronicle` / `novel-fanfic`
 
 ## 導入と使い方（OpenCode）
