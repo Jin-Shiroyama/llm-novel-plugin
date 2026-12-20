@@ -31,6 +31,8 @@ llm-novel-plugin/
 │   │   ├── character-names.ts            # 人物名の照合・優先度付け・同一人物解決
 │   │   ├── name-fields.ts                # キャラシートの名前欄・呼称欄パーサ
 │   │   ├── speech.ts                     # ことばづかいの抽出・段階的省略・診断
+│   │   ├── relationships.ts              # 関係性一覧の抽出・状態差分マージ・段階的省略・診断
+│   │   ├── timepoint.ts                  # 参照時点（現在・初期・既出節・別時間軸）の継承解決と検証
 │   │   ├── pov.ts                        # 視点人物・登場人物指定の継承解決と検証
 │   │   ├── sections.ts                   # プロローグ・幕間・エピローグ・部
 │   │   ├── ruby.ts                       # ルビ・傍点の解析と投稿先別変換
@@ -88,6 +90,7 @@ llm-novel-plugin/
 │   └── specs/                            # 詳細仕様
 │       ├── character-name-matching.md    # 人物名照合・解決仕様
 │       ├── pov-context.md                # 視点人物継承・資料優先枠仕様
+│       ├── relationships-context.md      # 関係性一覧抽出・時間軸分離・参照時点仕様
 │       ├── speech-context.md             # ことばづかい抽出・段階的省略・重複／診断仕様
 │       └── typography-autofix.md         # 表記点検・自動整形仕様
 ├── examples/                             # 評価用・参考用の見本作品（執筆直前の writing 状態）
@@ -109,9 +112,9 @@ llm-novel-plugin/
 ├── world-building.md        # 舞台・設定（worldBuilding: "standard" のとき作成。world/{項目}.md に分割可）
 ├── glossary.md              # 用語集（用語｜読み｜意味｜使わない表記）
 ├── characters/
-│   ├── profiles.md          # 一覧・関係性マップ・掛け合いの組み合わせ
+│   ├── profiles.md          # 一覧・関係性一覧（複合主キー: 主体・相手・時期、有向レコード）
 │   ├── {キャラクター名}.md   # 個別キャラシート（魅力とキャラ立ち・ことばづかい・相手ごとの呼び方）
-│   └── state.json           # 話・節ごとの状態差分
+│   └── state.json           # 話・節ごとの状態差分（本編 sections ＋ 任意の別時間軸 timelines）
 ├── outline-brief.md         # プロット概要（arc / episodic / plot / short）
 ├── outline-detailed.md      # 話別プロット（outline/chapter-001.md に分割可）
 ├── scenes.md                # シーン一覧（任意。scenes/chapter-001.md に分割可）
@@ -155,8 +158,9 @@ pnpm check:ja    # 簡体字・中国語残存チェック
 - 人物資料は任意の視点人物・明示された登場人物、当話の強い一致・弱い一致、前の節の強い一致・弱い一致、人物一覧の順に枠を配分する。視点はシーン → 話・節 → defaultPovCharacter の順に継承し、`なし` で停止する。
 - 呼称はキャラ作成時に必須として案内する。未記入でも作品を読み込めるが、`novel_status` で通知する。
 - ことばづかいは「相手ごとの呼び方」4列目（無変化表記を除く）まで抽出し、`state.json` で上書き後は旧4列目を自動で隠す。枠超過時は非登場相手の呼び方 → 4列目補足 → 台詞見本 → 口癖の順に削り、NG口調と登場相手の呼び方を保護する。`characters/` と `canon/characters/` の同名重複・`canon/characters/` の台詞見本混入・ことばづかい内の確認日／出典メモ混入・肥大化は `novel_status` で警告する。
+- 関係性は `characters/profiles.md` の `## 関係性一覧`（複合主キー `(主体, 相手, 時期)` の有向テーブル）から抽出し、`state.json` の `relationships` で上書き統合して `novel_context` の専用枠に渡す。話・シーンの `参照時点`（現在・初期・既出節・別時間軸）により、過去編や回想でも関係性・状態・ことばづかいを一括で該当時点に揃える（複数話の過去編アークは `state.json` の `timelines` で本編と分離）。
 - 自動整形の規則と有効化条件を分離する。実装・ツール説明の既定値は `DEFAULT_AUTO_FIX` を参照し、有効な場合に点検結果の修正案を適用する。未収束時は原文を返してそのファイルの保存を止める。
-- 詳細と互換性は `docs/specs/character-name-matching.md`、`docs/specs/typography-autofix.md`、`docs/specs/pov-context.md`、`docs/specs/speech-context.md` を参照する。
+- 詳細と互換性は `docs/specs/character-name-matching.md`、`docs/specs/typography-autofix.md`、`docs/specs/pov-context.md`、`docs/specs/speech-context.md`、`docs/specs/relationships-context.md` を参照する。
 
 ## 残る制約
 

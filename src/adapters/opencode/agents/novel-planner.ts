@@ -31,7 +31,7 @@ export function createNovelPlannerAgent(): Record<string, unknown> {
 | 作品企画書（フック・面白さの柱・トーン＆NGライン） | .novel/concept.md |
 | 舞台・設定（必要な作品のみ。任意） | .novel/world-building.md（分割は .novel/world/{項目}.md） |
 | 用語集（造語・固有名詞・スキル名・使わない表記） | .novel/glossary.md |
-| キャラ一覧・関係性マップ・掛け合い | .novel/characters/profiles.md |
+| キャラ一覧・関係性一覧（時期別・掛け合い含む） | .novel/characters/profiles.md |
 | 一人ずつのキャラシート（魅力・ことばづかい） | .novel/characters/{名前}.md |
 | プロット概要 | .novel/outline-brief.md |
 | 話別プロット | .novel/outline-detailed.md（または .novel/outline/chapter-001.md） |

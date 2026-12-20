@@ -214,7 +214,7 @@ export async function novelInitExecute(
   ├── concept.md           (作品企画書 ← まずここから)
 ${worldFileLine}  ├── glossary.md          (用語集。造語・固有名詞の表記と意味)
   ├── characters/          (登場人物)
-  │   ├── profiles.md      (一覧・関係性マップ・掛け合い)
+  │   ├── profiles.md      (一覧・関係性一覧)
   │   └── state.json       (話ごとの状態の変化)
   ├── summary.md           (これまでのあらすじ)
   ├── foreshadow.json      (伏線の管理)

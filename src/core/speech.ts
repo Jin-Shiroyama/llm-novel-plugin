@@ -659,6 +659,50 @@ function hasTrailingParentheticalNote(term: string): boolean {
   return quote === null && depth === 0 && lastTopOpen > 0
 }
 
+/**
+ * シートの呼び方表と state.json の addressTerms 差分を統合し、相手ごとの実効表記（丁寧さ引き継ぎ反映済み）を返す。
+ * 複数の参照時点が混在する回で時点間の呼び方差分を抽出する際に使用する。
+ */
+export function resolveEffectiveAddressTerms(
+  profile: SpeechProfile | null,
+  state: ResolvedCharacter | undefined,
+  index: CharacterIndex,
+): Map<string, string> {
+  const rows: Array<{ target: string; term: string; politeness?: string }> = (profile?.addressTerms ?? []).map((r) => {
+    const res = resolveCharacterName(index, r.target)
+    return {
+      target: res.kind === "resolved" ? res.name : r.target.trim(),
+      term: r.term,
+      politeness: r.politeness,
+    }
+  })
+
+  for (const [rawKey, term] of Object.entries(state?.addressTerms ?? {})) {
+    const res = resolveCharacterName(index, rawKey)
+    const target = res.kind === "resolved" ? res.name : rawKey.trim()
+    const matchedIndices = rows.map((r, idx) => (r.target === target ? idx : -1)).filter((idx) => idx >= 0)
+    if (matchedIndices.length === 0) {
+      rows.push({ target, term })
+    } else {
+      const primary = rows[matchedIndices[0]]
+      const changedTerm = matchedIndices.some((idx) => rows[idx].term !== term)
+      if (changedTerm || matchedIndices.length > 1) {
+        primary.term = term
+        if (hasTrailingParentheticalNote(term)) primary.politeness = undefined
+        for (let k = matchedIndices.length - 1; k >= 1; k--) {
+          rows.splice(matchedIndices[k], 1)
+        }
+      }
+    }
+  }
+
+  const out = new Map<string, string>()
+  for (const r of rows) {
+    out.set(r.target, r.politeness ? `${r.term}（${r.politeness}）` : r.term)
+  }
+  return out
+}
+
 interface SpeechRowModel {
   target: string
   term: string

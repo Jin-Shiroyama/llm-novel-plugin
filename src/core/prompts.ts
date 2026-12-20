@@ -92,7 +92,7 @@ export const CHARACTER_PROFILES_PROMPT = `<system>
 2. 好きなこと・やりたいこと（行動の原動力）と、愛嬌や笑いの種になる困った癖
 3. 掛け合いでの役割（ボケ／ツッコミ／振り回し役／デレ担当／常識人など）
 4. ことばづかい（一人称・二人称・丁寧さの基本・普段の喋り方・固定の語尾や話し方・場面限定の口癖・使わない言い回し・任意の台詞見本・相手ごとの呼び方の表）
-5. 関係性マップと、誰と誰が並ぶと何が面白いか（掛け合いの組み合わせ）
+5. 関係性一覧（主体 → 相手の有向レコードで、相手をどう見ているか・距離感・接し方や掛け合いを表にする。本編開始時は時期「初期」、過去編がある場合は時期を分けて追加可）
 
 【原則】
 - 名前を隠して台詞だけ読んでも誰か分かる個性を付ける
@@ -100,7 +100,7 @@ export const CHARACTER_PROFILES_PROMPT = `<system>
 </task>
 
 <output>
-.novel/characters/profiles.md（一覧・関係性マップ・掛け合いの組み合わせ）と、
+.novel/characters/profiles.md（一覧・関係性一覧）と、
 一人ずつの .novel/characters/{名前}.md（基本情報・魅力とキャラ立ち・ことばづかい・変化の方向）の形で出力してください。
 視点人物が決まった場合だけ、任意で config.json の defaultPovCharacter に正式名を設定します。主人公という役割から推測せず、未定なら省略します（novel-planning skill）。
 </output>`
@@ -175,7 +175,7 @@ export const OUTLINE_SHORT_PROMPT = `<system>
 
 <output>
 短編用の .novel/outline-brief.md の雛形に沿って Markdown で出力してください。
-視点キャラ・登場人物の専用欄は任意です。正式名で記入し、視点の省略は作品既定の継承、なし は継承停止とします（novel-planning skill）。
+視点キャラ・登場人物・参照時点の専用欄は任意です。人物は正式名で記入し、視点の省略は作品既定の継承、なし は継承停止とします（novel-planning skill）。
 </output>`
 
 // ============================================================
@@ -206,7 +206,7 @@ export const OUTLINE_DETAILED_PROMPT = `<system>
 
 <output>
 .novel/outline-detailed.md（または .novel/outline/chapter-NNN.md）の雛形に沿って出力してください。
-視点キャラ・登場人物の専用欄は任意です。正式名で記入し、視点の省略は作品既定の継承、なし は継承停止とします。「登場キャラと掛け合い」は自由文です（novel-planning skill）。
+視点キャラ・登場人物・参照時点の専用欄は任意です。人物は正式名で記入し、視点の省略は作品既定の継承、なし は継承停止とします。回想や過去編の話だけ参照時点（例：初期、第3話、3年前）を指定できます。「登場キャラと掛け合い」は自由文です（novel-planning skill）。
 </output>`
 
 // ============================================================
@@ -225,7 +225,7 @@ export const SCENES_PROMPT = `<system>
 【各シーンに書くもの】
 - シーンID（1.1、1.2 など）と状態 \`[ ]\`
 - 視点キャラ、この場面の見どころ、やること、想定文字数
-- 視点キャラは正式名を一人だけ指定する。省略は話・作品既定を継承、なし は継承停止。登場人物の専用欄は任意（novel-planning skill）
+- 視点キャラは正式名を一人だけ指定する。省略は話・作品既定を継承、なし は継承停止。登場人物・参照時点（回想シーンなど）の専用欄は任意（novel-planning skill）
 - _Prompt（Tone / Focus / Avoid）
 </task>
 
@@ -295,13 +295,13 @@ export const CHARACTER_STATE_UPDATE_PROMPT = `<system>
 3. physicalState: 体の状態・外見や服装の変化
 4. attributes: 現在地・レベル・好感度・所属・立場など作品に合わせた項目
 5. lists: 所持品・スキル・共有した秘密・手がかりなど増減するもの
-6. relationships: 相手との距離感・関係の変化
+6. relationships: 相手との距離感・関係・接し方の変化（profiles.md の初期関係・接し方を上書きする）
 7. speech: firstPerson / politeness / baseline / addressTerms（一人称・丁寧さ・普段の喋り方・呼び方が変わったときだけ。相手ごとの丁寧さも変わったときは addressTerms の値に「ハル（ため口）」のように添える）
 8. events: この話でそのキャラに起きた大事な出来事
 </task>
 
 <output>
-JSON で返してください（変わらなければ {"updates": []}）。
+JSON で返してください（変わらなければ {"updates": []}。別時間軸の過去編アーク内の変化を記録するときだけ最上位に "timeline": "時期名" を付け、本編では省略します）。
 {
   "updates": [
     {

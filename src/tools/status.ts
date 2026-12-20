@@ -61,8 +61,10 @@ import { CONCEPT_TEMPLATE, WORLD_BUILDING_TEMPLATE, CHARACTER_PROFILES_TEMPLATE 
 import { buildCharacterIndex } from "../core/character-names.js"
 import { parseNameFields } from "../core/name-fields.js"
 import { diagnoseCharacterSpeechDocs } from "../core/speech.js"
+import { diagnoseRelationshipsDoc } from "../core/relationships.js"
 import { validatePovReferences } from "../core/pov.js"
-import { normalizeCharacterState } from "../core/character-state.js"
+import { validateTimepointReferences } from "../core/timepoint.js"
+import { allRecordedSectionKeys, normalizeCharacterState } from "../core/character-state.js"
 import type { ToolRuntimeContext } from "./types.js"
 
 export interface StatusArgs {
@@ -289,6 +291,8 @@ export async function novelStatusExecute(
   }
   const characterDocs = await listCharacterDocs(dir)
   const index = buildCharacterIndex(characterDocs)
+  const profilesContent = await safeReadFile(getDocPath(dir, "characters"))
+  const relDiag = diagnoseRelationshipsDoc(profilesContent, index)
   issues.push(...await validatePovReferences(dir, config, index))
   for (const doc of characterDocs) for (const issue of parseNameFields(doc.content).issues) {
     issues.push(`${doc.canon ? "canon/characters" : "characters"}/${doc.label}.md:${issue.line}: ${issue.message}`)
@@ -296,6 +300,7 @@ export async function novelStatusExecute(
   const missingAliases = index.filter(c => !characterDocs.some(d => d.label.trim() === c.name && d.aliases.length > 0))
   if (missingAliases.length > 0) issues.push(`呼称が未記入の人物: ${missingAliases.map(c => c.name).join("、")}。シートの呼称欄に、本文で使う姓・名・あだ名を記入してください`)
   issues.push(...diagnoseCharacterSpeechDocs(characterDocs, resolveLimit(config, "speech")))
+  issues.push(...relDiag.warnings)
   const foreshadowRecord = await readForeshadowRecord(getDocPath(dir, "foreshadow"))
   const { valid: foreshadowItems, invalid: brokenForeshadow } = splitForeshadowEntries(
     foreshadowRecord.kind === "ok" ? foreshadowRecord.value.items : [],
@@ -312,7 +317,12 @@ export async function novelStatusExecute(
   }
 
   const stateRecord = await readCharacterStateRecord(getDocPath(dir, "character-state"))
-  if (stateRecord.kind === "ok") issues.push(...normalizeCharacterState(stateRecord.value, index).warnings)
+  const knownPeriods = new Set<string>(relDiag.periods)
+  if (stateRecord.kind === "ok") {
+    issues.push(...normalizeCharacterState(stateRecord.value, index).warnings)
+    for (const tl of Object.keys(stateRecord.value.timelines ?? {})) knownPeriods.add(tl)
+  }
+  issues.push(...await validateTimepointReferences(dir, config, knownPeriods, unit))
   if (stateRecord.kind === "broken") {
     issues.push(`${describeBrokenRecord(".novel/characters/state.json", stateRecord)}。直すまで人物の状態の更新はできません`)
   }
@@ -362,7 +372,7 @@ export async function novelStatusExecute(
     }
   }
   if (stateRecord.kind !== "broken" && (writtenChapters.length > 0 || extraFiles.length > 0)) {
-    const recorded = new Set(Object.keys(stateRecord.kind === "ok" ? stateRecord.value.sections : {}))
+    const recorded = stateRecord.kind === "ok" ? allRecordedSectionKeys(stateRecord.value) : new Set<string>()
     const missingChapters = writtenChapters.filter((n) => !recorded.has(sectionKey({ kind: "chapter", chapter: n })))
     const missingExtras = extraFiles.filter((f) => !recorded.has(sectionKey(f.section))).map((f) => sectionLabel(f.section, unit))
     const missing = [...(missingChapters.length > 0 ? [formatChapterRanges(missingChapters, unit)] : []), ...missingExtras]

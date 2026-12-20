@@ -82,7 +82,7 @@ export function parsePovFields(content: string, index: CharacterIndex, source: s
 
 /** 厳格な指定を出現検索で再解釈しない。「登場キャラと掛け合い」は残す。 */
 export function withoutPovFields(content: string): string {
-  return content.split(/\r?\n/).filter(line => !["視点キャラ", "登場人物"].includes(readNameField(line)?.label ?? "")).join("\n")
+  return content.split(/\r?\n/).filter(line => !["視点キャラ", "登場人物", "参照時点"].includes(readNameField(line)?.label ?? "")).join("\n")
 }
 
 export interface PovContext {

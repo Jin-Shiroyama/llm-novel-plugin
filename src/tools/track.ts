@@ -53,6 +53,7 @@ import {
   statesThrough,
   stateKeyNames,
   formatStateKeyNames,
+  timelineFileOf,
 } from "../core/character-state.js"
 import type { CharacterStateFile } from "../core/character-state.js"
 import { buildCharacterIndex } from "../core/character-names.js"
@@ -136,14 +137,34 @@ async function updateCharacterState(
 
   const key = sectionKey(target)
   const label = sectionLabel(target, unit)
-  const existed = key in file.sections
-  const next: CharacterStateFile = {
-    ...file,
-    sections: { ...file.sections, [key]: applySectionUpdates(normalized.file.sections[key], updates, parsed.value.replace ?? false) },
-  }
+  const timeline = parsed.value.timeline
+  const scopeLabel = timeline ? `${label}（時間軸: ${timeline}）` : label
+  const rawSource = timelineFileOf(file, timeline)
+  const baseSource = timelineFileOf(normalized.file, timeline)
+  const existed = key in rawSource.sections
+  const updatedSection = applySectionUpdates(baseSource.sections[key], updates, parsed.value.replace ?? false)
+  const next: CharacterStateFile = timeline
+    ? {
+        ...file,
+        timelines: {
+          ...(file.timelines ?? {}),
+          [timeline]: {
+            ...(file.timelines?.[timeline] ?? {}),
+            sections: {
+              ...(file.timelines?.[timeline]?.sections ?? {}),
+              [key]: updatedSection,
+            },
+          },
+        },
+      }
+    : {
+        ...file,
+        sections: { ...file.sections, [key]: updatedSection },
+      }
 
-  const before = statesThrough(normalized.file, target)
-  const after = statesThrough(normalizeCharacterState(next, index).file, target)
+  const before = statesThrough(baseSource, target)
+  const afterSource = timelineFileOf(normalizeCharacterState(next, index).file, timeline)
+  const after = statesThrough(afterSource, target)
   const names = [...new Set([...updates.map((u) => u.name), ...before.map((c) => c.name), ...after.map((c) => c.name)])]
   const lines: string[] = []
   let added = 0
@@ -164,7 +185,7 @@ async function updateCharacterState(
       lines.push(`  - ${name}（新規）: ${applied.join(", ")}`)
     } else if (!a) {
       changed++
-      lines.push(`  - ${name}: ${label}の記録を外しました`)
+      lines.push(`  - ${name}: ${scopeLabel}の記録を外しました`)
     } else {
       changed++
       lines.push(`  - ${name}: ${applied.join(", ")}`)
@@ -172,21 +193,21 @@ async function updateCharacterState(
   }
 
   if (existed && added === 0 && changed === 0) {
-    return `ℹ️ 登場人物の状態は変わりませんでした（${label}の記録と同じ内容でした。ファイルは書き換えていません）
+    return `ℹ️ 登場人物の状態は変わりませんでした（${scopeLabel}の記録と同じ内容でした。ファイルは書き換えていません）
 ${lines.join("\n")}`.trimEnd()
   }
 
   await safeWriteJson(filePath, next)
   const total = after.length
   let report = added === 0 && changed === 0
-    ? `✅ ${label}の人物の状態を記録しました（状態の変化はありません。${label}まで登場 ${total}人）`
-    : `✅ ${label}の人物の状態を更新しました（新規 ${added}人 / 更新 ${changed}人 / 変更なし ${unchanged}人 / ${label}まで登場 ${total}人）`
+    ? `✅ ${scopeLabel}の人物の状態を記録しました（状態の変化はありません。${scopeLabel}まで登場 ${total}人）`
+    : `✅ ${scopeLabel}の人物の状態を更新しました（新規 ${added}人 / 更新 ${changed}人 / 変更なし ${unchanged}人 / ${scopeLabel}まで登場 ${total}人）`
   if (lines.length > 0) report += `\n${lines.join("\n")}`
   for (const notice of incomingNames.notices) report += `\nℹ️ ${notice}`
   for (const warning of normalized.warnings) report += `\n⚠️ ${warning}`
-  const later = recordedSections(next).filter((r) => compareSections(r.section, target) > 0)
+  const later = recordedSections(afterSource).filter((r) => compareSections(r.section, target) > 0)
   if (later.length > 0) {
-    report += `\n💡 ${sectionLabel(later[0].section, unit)}以降の記録があります。この変化は、それより後の${unit}・節の資料にも反映されます。`
+    report += `\n💡 ${timeline ? `時間軸「${timeline}」の` : ""}${sectionLabel(later[0].section, unit)}以降の記録があります。この変化は、それより後の${unit}・節の資料にも反映されます。`
   }
   const known = stateKeyNames(file)
   const incoming = stateKeyNames({ sections: { [key]: { updates: parsed.value.updates } } })

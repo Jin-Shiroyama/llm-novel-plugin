@@ -122,7 +122,7 @@ export function createOpenCodePlugin(pluginRoot: string): Plugin {
         }),
 
         novel_context: tool({
-          description: `指定した話を書くための資料を一式そろえる。この話のプロット、企画書のフック・トーン・NGライン、登場人物とことばづかい、現在の状態、前の話の末尾、舞台・設定、用語集、あらすじ、伏線、二次創作の原作資料を優先度付きで返す。`,
+          description: `指定した話を書くための資料を一式そろえる。この話のプロット、企画書のフック・トーン・NGライン、登場人物・関係性・ことばづかい、現在の状態（プロット・シーンの参照時点に対応）、前の話の末尾、舞台・設定、用語集、あらすじ、伏線、二次創作の原作資料を優先度付きで返す。`,
           args: {
             ...sectionArgs("これから書く"),
             sceneId: z.string().optional().describe("任意で作成したシーンID（例 1.1）を指定すると印が付く"),

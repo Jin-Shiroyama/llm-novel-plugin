@@ -65,17 +65,36 @@ import {
 import type { ManuscriptSection, SectionKind } from "../core/sections.js"
 import { worldBuildingParts, conceptParts } from "../core/doc-sections.js"
 import { parseGlossary, buildGlossaryContext } from "../core/glossary.js"
-import { statesBefore, lastRecordedBefore, stateKeyNames, formatStateKeyNames, normalizeCharacterState } from "../core/character-state.js"
+import { stateKeyNames, formatStateKeyNames, normalizeCharacterState } from "../core/character-state.js"
 import type { ResolvedCharacter } from "../core/character-state.js"
 import { sourceWorkOf, readCanonParts } from "../core/canon.js"
 import type { LimitKey, Seriousness, ChapterUnit } from "../core/constants.js"
 import { buildCharacterIndex, characterRanks, resolveCharacterName } from "../core/character-names.js"
+import type { CharacterIndex } from "../core/character-names.js"
 import {
+  extractSpeechProfile,
+  hasRenderableSpeechProfile,
+  resolveEffectiveAddressTerms,
   renderSpeechContext,
   findDuplicateCharacterDocs,
   formatDuplicateCharacterWarning,
   stripExtractedSpeechSection,
 } from "../core/speech.js"
+import type { SpeechDocInput, SpeechProfile } from "../core/speech.js"
+import {
+  extractRelationshipsProfile,
+  stripExtractedRelationshipsSection,
+  mergeRelationships,
+  renderRelationshipsContext,
+} from "../core/relationships.js"
+import {
+  INITIAL_PERIOD,
+  resolveTimepointContext,
+  resolveStatesForTimepoint,
+  describeTimepointGuidance,
+  timepointLabel,
+} from "../core/timepoint.js"
+import type { TimepointGroup } from "../core/timepoint.js"
 import { resolvePovContext, withoutPovFields } from "../core/pov.js"
 import {
   extractChapterEnding,
@@ -229,9 +248,15 @@ export async function novelContextExecute(
   const tail = prevText ? takeTailChars(prevText, resolveLimit(config, "previousChapterTail")) : ""
   const allCharacterDocs = await listCharacterDocs(dir)
   const index = buildCharacterIndex(allCharacterDocs)
+  const chapterScenes =
+    section.kind === "chapter"
+      ? parseScenes(sceneSource ?? "").filter((s) => s.id === String(section.chapter) || s.id.startsWith(`${section.chapter}.`))
+      : []
   const pov = resolvePovContext(index, {
-    defaultPov: config?.defaultPovCharacter, outline: chapterOutline ?? shortBrief ?? "", label,
-    scenes: section.kind === "chapter" ? parseScenes(sceneSource ?? "").filter(s => s.id === String(section.chapter) || s.id.startsWith(`${section.chapter}.`)) : [],
+    defaultPov: config?.defaultPovCharacter,
+    outline: chapterOutline ?? shortBrief ?? "",
+    label,
+    scenes: chapterScenes,
     sceneId: args.sceneId,
   })
   if (pov.views.some(v => v.pov.kind !== "unspecified")) {
@@ -241,21 +266,77 @@ export async function novelContextExecute(
   }
   for (const warning of pov.warnings) context += `⚠️ 人物の指定: ${warning}\n`
   if (pov.warnings.length) context += "\n"
+
+  const rawProfileDocs = await readDocParts(dir, "characters/profiles.md", null)
+  const profilesContent = rawProfileDocs[0]?.content ?? null
+  const relExtracted = profilesContent
+    ? extractRelationshipsProfile(profilesContent, index)
+    : { hasSection: false, entries: [], periods: [INITIAL_PERIOD], issues: [] }
+
   const charState = await readCharacterStateRecord(getDocPath(dir, "character-state"))
   const normalized = charState.kind === "ok" ? normalizeCharacterState(charState.value, index) : null
-  const states = normalized ? statesBefore(normalized.file, section) : []
+  const knownPeriods = new Set<string>(relExtracted.periods)
+  for (const tl of Object.keys(normalized?.file.timelines ?? {})) knownPeriods.add(tl)
+
+  const tpContext = resolveTimepointContext({
+    currentSection: section,
+    outline: chapterOutline ?? shortBrief ?? "",
+    label,
+    scenes: chapterScenes,
+    sceneId: args.sceneId,
+    knownPeriods,
+    unit,
+  })
+  if (tpContext.hasExplicitSetting || tpContext.groups.some((g) => !g.isCurrent)) {
+    context += `## 🕰️ 参照時点\n`
+    for (const v of tpContext.views) {
+      const text =
+        v.choice.kind === "invalid"
+          ? "未解決（現在として扱います）"
+          : v.choice.kind === "unspecified"
+            ? "現在（本編）"
+            : timepointLabel(v.choice, unit)
+      context += `- ${v.scope}: ${text}\n`
+    }
+    for (const note of describeTimepointGuidance(tpContext.groups, unit)) {
+      context += `📌 ${note}\n`
+    }
+    context += "\n"
+  }
+  for (const warning of tpContext.warnings) context += `⚠️ 参照時点の指定: ${warning}\n`
+  if (tpContext.warnings.length) context += "\n"
+
+  const resolvedGroups = tpContext.groups.map((group) => ({
+    group,
+    ...resolveStatesForTimepoint(normalized?.file ?? null, group.timepoint, section, unit),
+  }))
+  const primaryGroup = resolvedGroups[0]
+  const multiTimepoint = resolvedGroups.length > 1
+
   // シート未登録の記録名も、その名前そのものだけを文章から探す。曖昧な呼称は追加しない。
-  const stateIndex = [...index, ...states.filter(c => resolveCharacterName(index, c.name).kind === "unknown")
-    .map(c => ({ name: c.name, hints: [c.name] }))]
+  const unregisteredNames = [
+    ...new Set(
+      resolvedGroups
+        .flatMap((g) => g.states)
+        .filter((c) => resolveCharacterName(index, c.name).kind === "unknown")
+        .map((c) => c.name),
+    ),
+  ]
+  const stateIndex = [...index, ...unregisteredNames.map((name) => ({ name, hints: [name] }))]
   const ranks = characterRanks(stateIndex, chapterText, tail)
   for (const name of pov.cast) ranks.set(name, -1)
   for (const name of pov.names) ranks.set(name, -2)
   const relevantDocs = allCharacterDocs.filter(d => ranks.has(d.label.trim()))
     .map(d => ({ ...d, label: d.label.trim() }))
     .sort((a, b) => ranks.get(a.label)! - ranks.get(b.label)!)
-  const profileParts = (await readDocParts(dir, "characters/profiles.md", null)).map(p => ({
-    ...p, label: "一覧・関係性（profiles.md）", rank: 4,
-  }))
+  const profileParts = rawProfileDocs
+    .map((p) => ({
+      ...p,
+      label: "一覧（profiles.md）",
+      content: stripExtractedRelationshipsSection(p.content),
+      rank: 4,
+    }))
+    .filter((p) => p.content.length > 0)
   const characterParts = [
     ...relevantDocs.map((d) => {
       const stripped = stripExtractedSpeechSection(d.content)
@@ -276,7 +357,11 @@ export async function novelContextExecute(
       const [names] = truncateChars(index.map(c => c.name).join("、"), resolveLimit(config, "characterProfiles"))
       context += `⚠️ 人物を特定できませんでした。プロットの登場人物名とシートの呼称を確認してください。\n人物一覧: ${names}\n`
     }
-    context += clipParts(characterParts, "characterProfiles") + "\n\n"
+    if (characterParts.length > 0) {
+      context += clipParts(characterParts, "characterProfiles") + "\n\n"
+    } else {
+      context += "\n"
+    }
   }
   const duplicateDocs = findDuplicateCharacterDocs(relevantDocs)
   for (const dup of duplicateDocs) {
@@ -285,22 +370,138 @@ export async function novelContextExecute(
   if (duplicateDocs.length > 0) context += "\n"
   for (const warning of normalized?.warnings ?? []) context += `⚠️ 人物名の記録: ${warning}\n`
   if (normalized?.warnings.length) context += "\n"
+  for (const issue of relExtracted.issues) {
+    context += `⚠️ 関係性一覧（characters/profiles.md:${issue.line}）: ${issue.message}\n`
+  }
+  if (relExtracted.issues.length > 0) context += "\n"
+
+  // --- キャラクターの関係性（P1） ---
+  const relLimit = resolveLimit(config, "relationships")
+  if (!multiTimepoint) {
+    const edges = mergeRelationships({
+      entries: relExtracted.entries,
+      basePeriod: primaryGroup.basePeriod,
+      states: primaryGroup.states,
+    })
+    const relText = renderRelationshipsContext({
+      edges,
+      index,
+      ranks,
+      limit: relLimit,
+      unit,
+      chapterText,
+      tail,
+    })
+    if (relText) {
+      const tpSuffix = primaryGroup.group.isCurrent ? "" : `（参照時点: ${primaryGroup.group.label}）`
+      context += `## 🔗 キャラクターの関係性${tpSuffix} (P1 — 距離感と掛け合い)\n`
+      context += `矢印（主体 → 相手）の向きごとの認識・距離感と掛け合いです。プロットに無い関係変化の先取りはせず、この${unit}で関係が変わる展開を書いたときは novel_update(character-state) の relationships を更新します。\n`
+      context += relText + "\n\n"
+    }
+  } else {
+    const emptyRelLabel = "（この時点の関係性レコードはありません）"
+    const groupEdges = resolvedGroups.map((rg) => ({
+      rg,
+      header: `#### 【時点: ${rg.group.label} — ${rg.group.scopes.join("・")}】\n`,
+      edges: mergeRelationships({
+        entries: relExtracted.entries,
+        basePeriod: rg.basePeriod,
+        states: rg.states,
+      }),
+    }))
+    if (groupEdges.some((g) => g.edges.length > 0)) {
+      const fullBodies = groupEdges.map((g) =>
+        g.edges.length > 0
+          ? renderRelationshipsContext({
+              edges: g.edges,
+              index,
+              ranks,
+              limit: relLimit,
+              unit,
+              chapterText,
+              tail,
+            })
+          : emptyRelLabel,
+      )
+      const overhead =
+        groupEdges.reduce((sum, g) => sum + charCount(g.header), 0) + Math.max(0, (groupEdges.length - 1) * 2)
+      const bodyBudgets = allocateGroupBudgets(
+        fullBodies.map((b) => charCount(b)),
+        Math.max(groupEdges.length, relLimit - overhead),
+      )
+      const blocks = groupEdges.map((g, idx) => {
+        const body =
+          charCount(fullBodies[idx]) <= bodyBudgets[idx]
+            ? fullBodies[idx]
+            : g.edges.length > 0
+              ? renderRelationshipsContext({
+                  edges: g.edges,
+                  index,
+                  ranks,
+                  limit: Math.max(1, bodyBudgets[idx]),
+                  unit,
+                  chapterText,
+                  tail,
+                })
+              : truncateChars(emptyRelLabel, Math.max(1, bodyBudgets[idx]))[0]
+        return `${g.header}${body || emptyRelLabel}`
+      })
+      context += `## 🔗 キャラクターの関係性（シーン別時点） (P1 — 距離感と掛け合い)\n`
+      context += `シーンごとの参照時点に応じた関係性です。各シーンの時点に合わせて距離感と掛け合いを書き分けてください。\n`
+      context += blocks.join("\n\n") + "\n\n"
+    }
+  }
 
   // --- ことばづかい（P1） ---
+  const totalSpeechLimit = resolveLimit(config, "speech")
+  const altSpeechRaw = multiTimepoint
+    ? resolvedGroups
+        .slice(1)
+        .map((rg) =>
+          renderSpeechDiffForTimepoint({
+            index,
+            relevantDocs,
+            baseGroup: primaryGroup.group,
+            baseStates: primaryGroup.states,
+            targetGroup: rg.group,
+            targetStates: rg.states,
+          }),
+        )
+        .filter(Boolean)
+        .join("\n\n")
+    : ""
+  const maxAltBudget = Math.max(1, Math.floor(totalSpeechLimit / 2))
+  const [altSpeechClipped, altSpeechTruncated] = altSpeechRaw
+    ? truncateChars(altSpeechRaw, maxAltBudget)
+    : ["", false]
+  const altSpeechText = altSpeechClipped
+    ? altSpeechClipped + (altSpeechTruncated ? "\n…（時点差分の以下省略。limits.speech で枠を広げられます）" : "")
+    : ""
+  const primarySpeechBudget = altSpeechText
+    ? Math.max(1, totalSpeechLimit - charCount(altSpeechText) - 2)
+    : totalSpeechLimit
   const speechText = renderSpeechContext({
     index,
     relevantDocs,
-    states,
+    states: primaryGroup.states,
     ranks,
     unit,
-    limit: resolveLimit(config, "speech"),
+    limit: primarySpeechBudget,
     chapterText,
     tail,
   })
-  if (speechText) {
-    context += `## 🗣️ ことばづかい (P1 — 口調と距離感を保つ)\n`
+  if (speechText || altSpeechText) {
+    const tpSuffix =
+      !multiTimepoint && !primaryGroup.group.isCurrent ? `（参照時点: ${primaryGroup.group.label}）` : ""
+    context += `## 🗣️ ことばづかい${tpSuffix} (P1 — 口調と距離感を保つ)\n`
     context += `台詞と、一人称の語りなら地の文も、このとおりに書きます。「普段の喋り方」をベースラインに保ち（説明や議論でも崩さない）、「固定の語尾・話し方」は常時維持し、「使わない言い回し（NG口調）」は避けます。「口癖・決めフレーズ」はここぞの場面だけに留め、「台詞見本」の文言は本文へコピーせず語気とリズムだけ合わせてください。呼び方の「［変わるとき: …］」は場面ごとの使い分け、または将来の変化条件です（プロットに無い関係変化の先取りはせず、一人称・丁寧さ・普段の喋り方・呼び方が実際に変わる展開を書くときだけ理由になる出来事を本文に置き、novel_update(character-state) の speech を更新します）。\n`
-    context += speechText
+    if (multiTimepoint) {
+      context += `（基準時点: ${primaryGroup.group.label}［${primaryGroup.group.scopes.join("・")}］）\n`
+    }
+    if (speechText) context += speechText
+    if (altSpeechText) {
+      context += (speechText ? "\n\n" : "") + altSpeechText
+    }
     context += "\n\n"
   }
 
@@ -308,11 +509,47 @@ export async function novelContextExecute(
   if (charState.kind === "broken") {
     context += `## 🔄 登場人物の現在の状態 (P1 — 重要)\n`
     context += `⚠️ ${describeBrokenRecord(".novel/characters/state.json", charState)}。直すまで人物の状態は載せられず、更新もできません\n\n`
-  } else if (states.length > 0 && charState.kind === "ok") {
-    const asOf = lastRecordedBefore(charState.value, section)
-    context += `## 🔄 登場人物の現在の状態（${asOf ? `${sectionLabel(asOf, unit)}の終わり時点` : "記録より"}） (P1 — 重要)\n`
-    context += buildCharacterStateContext(states, ranks, resolveLimit(config, "characterState"), unit)
-    context += "\n\n"
+  } else if (charState.kind === "ok") {
+    const stateLimit = resolveLimit(config, "characterState")
+    if (!multiTimepoint) {
+      const stateBody =
+        primaryGroup.states.length > 0
+          ? buildCharacterStateContext(primaryGroup.states, ranks, stateLimit, unit)
+          : ""
+      if (stateBody) {
+        context += `## 🔄 登場人物の現在の状態（${primaryGroup.asOfLabel}） (P1 — 重要)\n`
+        context += stateBody + "\n\n"
+      }
+    } else {
+      const emptyStateLabel = "（記録された状態変化はありません）"
+      const groupHeaders = resolvedGroups.map((rg) => {
+        const title = rg.group.label === rg.asOfLabel ? rg.group.label : `${rg.group.label}（${rg.asOfLabel}）`
+        return `#### 【時点: ${title} — ${rg.group.scopes.join("・")}】\n`
+      })
+      const fullBodies = resolvedGroups.map((rg) =>
+        rg.states.length > 0 ? buildCharacterStateContext(rg.states, ranks, stateLimit, unit) : "",
+      )
+      if (fullBodies.some((b) => b.length > 0)) {
+        const displayFull = fullBodies.map((b) => b || emptyStateLabel)
+        const overhead =
+          groupHeaders.reduce((sum, h) => sum + charCount(h), 0) + Math.max(0, (resolvedGroups.length - 1) * 2)
+        const budgets = allocateGroupBudgets(
+          displayFull.map((b) => charCount(b)),
+          Math.max(resolvedGroups.length, stateLimit - overhead),
+        )
+        const stateBlocks = resolvedGroups.map((rg, idx) => {
+          const body =
+            charCount(displayFull[idx]) <= budgets[idx]
+              ? displayFull[idx]
+              : rg.states.length > 0
+                ? buildCharacterStateContext(rg.states, ranks, Math.max(1, budgets[idx]), unit)
+                : truncateChars(emptyStateLabel, Math.max(1, budgets[idx]))[0]
+          return `${groupHeaders[idx]}${body || emptyStateLabel}`
+        })
+        context += `## 🔄 登場人物の現在の状態（シーン別時点） (P1 — 重要)\n`
+        context += stateBlocks.join("\n\n") + "\n\n"
+      }
+    }
   }
   const keyNames = charState.kind === "ok" ? formatStateKeyNames(stateKeyNames(charState.value)) : ""
   if (keyNames) {
@@ -522,30 +759,35 @@ function buildCharacterStateContext(
   const others = states.filter(c => !ranks.has(c.name))
   const blocks: Array<{ name: string; text: string }> = []
   for (const c of main) {
-    const lines = [`**${c.name}**${statusMark(c)}`]
-    if (c.mentalState) lines.push(`  心: ${c.mentalState}`)
-    if (c.physicalState) lines.push(`  体: ${c.physicalState}`)
-    if (Object.keys(c.attributes).length > 0) lines.push(`  ${pairs(c.attributes, ": ")}`)
-    for (const [name, values] of Object.entries(c.lists)) lines.push(`  ${name}: ${values.join("、")}`)
-    if (Object.keys(c.relationships).length > 0) lines.push(`  関係: ${pairs(c.relationships, " → ")}`)
+    const hasStatus = c.status !== "active"
+    const detailLines: string[] = []
+    if (c.mentalState) detailLines.push(`  心: ${c.mentalState}`)
+    if (c.physicalState) detailLines.push(`  体: ${c.physicalState}`)
+    if (Object.keys(c.attributes).length > 0) detailLines.push(`  ${pairs(c.attributes, ": ")}`)
+    for (const [name, values] of Object.entries(c.lists)) detailLines.push(`  ${name}: ${values.join("、")}`)
     const recent = c.events.slice(-RECENT_EVENTS)
     if (recent.length > 0) {
       const omitted = c.events.length - recent.length
-      lines.push(`  これまでの出来事${omitted > 0 ? `（直近${recent.length}件）` : ""}:`)
-      for (const e of recent) lines.push(`    - [${sectionLabel(e.at, unit)}] ${e.text}`)
+      detailLines.push(`  これまでの出来事${omitted > 0 ? `（直近${recent.length}件）` : ""}:`)
+      for (const e of recent) detailLines.push(`    - [${sectionLabel(e.at, unit)}] ${e.text}`)
     }
-    blocks.push({ name: c.name, text: lines.join("\n") })
+    if (!hasStatus && detailLines.length === 0) continue
+    blocks.push({ name: c.name, text: [`**${c.name}**${statusMark(c)}`, ...detailLines].join("\n") })
   }
-  if (others.length > 0) {
-    const heading = main.length > 0 ? "\n### ほかの人物（当話・前の節の末尾で未特定）" : ""
-    others.forEach((c, i) => {
+  const renderableOthers = others.filter(
+    (c) => c.status !== "active" || Boolean(c.mentalState) || Boolean(c.attributes["現在地"]),
+  )
+  if (renderableOthers.length > 0) {
+    const heading = blocks.length > 0 ? "\n### ほかの人物（当話・前の節の末尾で未特定）" : ""
+    renderableOthers.forEach((c, i) => {
       const summary = [c.mentalState, c.attributes["現在地"]].filter(Boolean).join(" ／ ")
       const line = `- **${c.name}**${statusMark(c)}${summary ? `: ${summary}` : ""}`
       blocks.push({ name: c.name, text: i === 0 && heading ? `${heading}\n${line}` : line })
     })
   }
 
-  let out = main.length > 0 && others.length > 0 ? "### この話に関わる人物\n" : ""
+  if (blocks.length === 0) return ""
+  let out = blocks.length > renderableOthers.length && renderableOthers.length > 0 ? "### この話に関わる人物\n" : ""
   const dropped: string[] = []
   let cut: string | null = null
   let placed = 0
@@ -729,4 +971,105 @@ export function extractNextOutlinePreview(outline: string): string | null {
 
 function withHeading(parts: DocPart[]): DocPart[] {
   return parts.length === 1 ? [{ ...parts[0], content: `### ${parts[0].label}\n${parts[0].content}` }] : parts
+}
+
+function allocateGroupBudgets(sizes: number[], limit: number): number[] {
+  const alloc = sizes.map(() => 0)
+  if (limit <= 0 || sizes.length === 0) return alloc
+  if (sizes.reduce((a, b) => a + b, 0) <= limit) return [...sizes]
+
+  let remaining = limit
+  let pending = sizes.map((_, i) => i).filter((i) => sizes[i] > 0)
+  while (pending.length > 0 && remaining > 0) {
+    const share = Math.floor(remaining / pending.length)
+    if (share < 1) break
+    const satisfied = pending.filter((i) => sizes[i] <= share)
+    if (satisfied.length === 0) {
+      for (const i of pending) {
+        alloc[i] = share
+        remaining -= share
+      }
+      pending = []
+      break
+    }
+    for (const i of satisfied) {
+      alloc[i] = sizes[i]
+      remaining -= sizes[i]
+    }
+    const done = new Set(satisfied)
+    pending = pending.filter((i) => !done.has(i))
+  }
+  for (const i of pending) {
+    if (remaining <= 0) break
+    const give = Math.min(remaining, sizes[i] - alloc[i])
+    alloc[i] += give
+    remaining -= give
+  }
+  return alloc
+}
+
+function selectBaseSpeechProfile(name: string, relevantDocs: SpeechDocInput[]): SpeechProfile | null {
+  const same = relevantDocs.filter((d) => d.label.trim() === name)
+  const workDoc = same.find((d) => !d.canon)
+  const canonDoc = same.find((d) => d.canon)
+  const workProfile = workDoc ? extractSpeechProfile(workDoc.content) : null
+  if (hasRenderableSpeechProfile(workProfile)) return workProfile
+  const canonProfile = canonDoc ? extractSpeechProfile(canonDoc.content) : null
+  if (hasRenderableSpeechProfile(canonProfile)) return canonProfile
+  return workProfile ?? canonProfile
+}
+
+function renderSpeechDiffForTimepoint(params: {
+  index: CharacterIndex
+  relevantDocs: SpeechDocInput[]
+  baseGroup: TimepointGroup
+  baseStates: ResolvedCharacter[]
+  targetGroup: TimepointGroup
+  targetStates: ResolvedCharacter[]
+}): string {
+  const names = [
+    ...new Set([
+      ...params.relevantDocs.map((d) => d.label.trim()),
+      ...params.baseStates.map((c) => c.name),
+      ...params.targetStates.map((c) => c.name),
+    ]),
+  ]
+
+  const diffLines: string[] = []
+  for (const name of names) {
+    const sheet = selectBaseSpeechProfile(name, params.relevantDocs)
+    const bState = params.baseStates.find((c) => c.name === name)
+    const tState = params.targetStates.find((c) => c.name === name)
+
+    const bFP = bState?.firstPerson ?? sheet?.firstPerson ?? ""
+    const tFP = tState?.firstPerson ?? sheet?.firstPerson ?? ""
+    const bPol = bState?.politeness ?? sheet?.politeness ?? ""
+    const tPol = tState?.politeness ?? sheet?.politeness ?? ""
+    const bBase = bState?.baseline ?? sheet?.baseline ?? ""
+    const tBase = tState?.baseline ?? sheet?.baseline ?? ""
+
+    const diffs: string[] = []
+    if (bFP !== tFP) diffs.push(`一人称: ${tFP || "（未設定）"}`)
+    if (bPol !== tPol) diffs.push(`丁寧さ: ${tPol || "（未設定）"}`)
+    if (bBase !== tBase) diffs.push(`普段の喋り方: ${tBase || "（未設定）"}`)
+
+    const bAddr = resolveEffectiveAddressTerms(sheet, bState, params.index)
+    const tAddr = resolveEffectiveAddressTerms(sheet, tState, params.index)
+    const allTargets = [...new Set([...bAddr.keys(), ...tAddr.keys()])]
+    for (const target of allTargets) {
+      if (bAddr.get(target) !== tAddr.get(target)) {
+        diffs.push(`呼び方（対 ${target}）: ${tAddr.get(target) ?? "（初期設定なし）"}`)
+      }
+    }
+
+    if (diffs.length > 0) {
+      diffLines.push(`- **${name}**: ${diffs.join(" ／ ")}`)
+    }
+  }
+
+  const header = `### 時点別のことばづかい差分 — ${params.targetGroup.label}（${params.targetGroup.scopes.join("・")}）`
+  if (diffLines.length === 0) {
+    return `${header}\n- （基準時点「${params.baseGroup.label}」からの口調・呼び方の違いはありません）`
+  }
+  return `${header}\n${diffLines.join("\n")}`
 }

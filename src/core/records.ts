@@ -18,6 +18,7 @@ import type { ManuscriptSection } from "./sections.js"
 import type { ChapterUnit } from "./constants.js"
 import type { ForeshadowEntry } from "./utils.js"
 import type { CharacterStateFile } from "./character-state.js"
+import { validateStateTimelineName } from "./timepoint.js"
 
 // ============================================================
 // 検証エラーの表示
@@ -102,14 +103,24 @@ const characterUpdateEntrySchema = z.object({ name: z.string().trim().min(1), ch
 
 /**
  * novel_update(character-state) の content。updates が空なら「この節は変化なし」。
- * replace を立てると、その節の記録を渡した内容で置き換える（章を書き直したとき）
+ * replace を立てると、その節の記録を渡した内容で置き換える（章を書き直したとき）。
+ * timeline を渡すと、本編（sections）とは独立した別時間軸（timelines[timeline].sections）へ記録する。
  */
 const characterUpdateSchema = z
   .object({
     updates: z.array(characterUpdateEntrySchema),
     replace: z.boolean().optional(),
+    timeline: z.string().optional(),
   })
   .strict()
+  .superRefine((v, ctx) => {
+    if (v.timeline !== undefined) {
+      const err = validateStateTimelineName(v.timeline)
+      if (err) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["timeline"], message: err })
+      }
+    }
+  })
 
 export type CharacterChanges = z.infer<typeof characterChangesSchema>
 export type CharacterUpdate = z.infer<typeof characterUpdateEntrySchema>
@@ -136,9 +147,9 @@ export const CHARACTER_STATE_EXAMPLE = `{
 export const CHARACTER_STATE_KEYS =
   "status（active / deceased / missing / retired）, physicalState, mentalState, " +
   "attributes（{ 項目: 値 }。現在地・服装など、作品に合わせて名前を決める）, " +
-  "lists（{ 一覧の名前: { added, removed } }。所持品・できることなど）, relationships（{ 相手: 関係 }）, " +
+  "lists（{ 一覧の名前: { added, removed } }。所持品・できることなど）, relationships（{ 相手: 関係 }。profiles.md の初期関係・接し方を上書き）, " +
   "speech（{ firstPerson, politeness, baseline, addressTerms: { 相手: いまの呼び方 } }。人物設定から変わったときだけ。相手ごとの丁寧さも変わったときは呼び方に「ハル（ため口）」のように添える）, " +
-  "events（この章・節の出来事。文字列の配列）。値に null を渡すとその欄を消す"
+  "events（この章・節の出来事。文字列の配列）。値に null を渡すとその欄を消す（別時間軸の過去編アークは最上位に \"timeline\": \"時期名\" を指定可。本編は省略）"
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string }
 
@@ -156,9 +167,14 @@ export function parseCharacterUpdates(content: string): ParseResult<CharacterUpd
     const names = empty.map((u) => `「${u.name}」`).join("、")
     return { ok: false, message: characterStateError([`${names}の changes が空です（この節で変化が無いなら "updates": [] を渡します）`]) }
   }
+  const timeline = result.data.timeline?.trim()
   return {
     ok: true,
-    value: { ...result.data, updates: result.data.updates.map((u) => ({ name: u.name, changes: compactChanges(u.changes) })) },
+    value: {
+      ...result.data,
+      ...(timeline ? { timeline } : {}),
+      updates: result.data.updates.map((u) => ({ name: u.name, changes: compactChanges(u.changes) })),
+    },
   }
 }
 
@@ -1054,19 +1070,40 @@ const storedSectionSchema = z
   })
   .passthrough()
 
-const characterFileSchema = z
+const storedTimelineSchema = z
   .object({ sections: z.record(storedSectionSchema) })
   .passthrough()
+
+const characterFileSchema = z
+  .object({
+    sections: z.record(storedSectionSchema),
+    timelines: z.record(storedTimelineSchema).optional(),
+  })
+  .passthrough()
   .superRefine((v, ctx) => {
-    for (const key of Object.keys(v.sections)) {
-      const section = sectionFromKey(key)
-      if (!section || sectionKey(section) !== key) {
+    const checkSections = (sections: Record<string, unknown>, basePath: Array<string | number>) => {
+      for (const key of Object.keys(sections)) {
+        const section = sectionFromKey(key)
+        if (!section || sectionKey(section) !== key) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...basePath, key],
+            message: "節のキーとして読めません（chapter-001 / prologue / interlude-001-1 / epilogue の形）",
+          })
+        }
+      }
+    }
+    checkSections(v.sections, ["sections"])
+    for (const [tl, body] of Object.entries(v.timelines ?? {})) {
+      const tlErr = validateStateTimelineName(tl)
+      if (tlErr) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["sections", key],
-          message: "節のキーとして読めません（chapter-001 / prologue / interlude-001-1 / epilogue の形）",
+          path: ["timelines", tl],
+          message: tlErr,
         })
       }
+      checkSections(body.sections, ["timelines", tl, "sections"])
     }
   })
 

@@ -61,7 +61,7 @@ pnpm build
 | `/novel-canon` | （二次創作）原作の資料を `.novel/canon/` に整える |
 | `/novel-concept` | 企画書（フック・面白さの柱・お約束とひとひねり・トーン＆NGライン）を固める |
 | `/novel-world` | （必要な作品のみ）舞台・設定・ギミック・用語集を組み立てる |
-| `/novel-characters` | キャラの魅力・ギャップ・掛け合い・ことばづかい・関係性マップを作る |
+| `/novel-characters` | キャラの魅力・ギャップ・掛け合い・ことばづかい・関係性一覧を作る |
 | `/novel-outline` | プロット概要と話別プロットを作る（執筆前に `/novel-review outline` で点検可） |
 | `/novel-scenes` | （任意）長めの話や山場だけシーンに割る |
 | `/write-chapter <話番号>` | 1話を書き上げ、保存・点検・記録更新まで完了する |

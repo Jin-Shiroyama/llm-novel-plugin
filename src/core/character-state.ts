@@ -74,20 +74,57 @@ export function normalizeCharacterState(file: CharacterStateFile, index: Charact
   file: CharacterStateFile; warnings: string[]
 } {
   const warnings = new Set<string>()
-  const sections = Object.fromEntries(Object.entries(file.sections).map(([key, section]) => {
-    const normalized = normalizeCharacterUpdates(section.updates, index)
-    for (const warning of normalized.problems) warnings.add(`${key}: ${warning}`)
-    return [key, { updates: normalized.updates }]
-  }))
-  return { file: { sections }, warnings: [...warnings] }
+  const normalizeSections = (rawSections: Record<string, CharacterStateSection>, prefix = "") =>
+    Object.fromEntries(
+      Object.entries(rawSections).map(([key, section]) => {
+        const normalized = normalizeCharacterUpdates(section.updates, index)
+        for (const warning of normalized.problems) warnings.add(`${prefix}${key}: ${warning}`)
+        return [key, { updates: normalized.updates }]
+      }),
+    )
+  const sections = normalizeSections(file.sections)
+  let timelines: Record<string, CharacterStateTimeline> | undefined
+  if (file.timelines && Object.keys(file.timelines).length > 0) {
+    timelines = Object.fromEntries(
+      Object.entries(file.timelines).map(([tl, body]) => [
+        tl,
+        { sections: normalizeSections(body.sections ?? {}, `timelines.${tl}.`) },
+      ]),
+    )
+  }
+  return {
+    file: timelines ? { sections, timelines } : { sections },
+    warnings: [...warnings],
+  }
 }
 
 export interface CharacterStateSection {
   updates: CharacterUpdate[]
 }
 
+export interface CharacterStateTimeline {
+  sections: Record<string, CharacterStateSection>
+}
+
 export interface CharacterStateFile {
   sections: Record<string, CharacterStateSection>
+  /** 本編（sections）とは独立して差分を追跡する別時間軸（過去編アークなど） */
+  timelines?: Record<string, CharacterStateTimeline>
+}
+
+/** 指定した時間軸（省略時は本編 sections）を単一の CharacterStateFile ビューとして取り出す */
+export function timelineFileOf(file: CharacterStateFile, timeline?: string): CharacterStateFile {
+  if (!timeline) return { sections: file.sections }
+  return { sections: file.timelines?.[timeline]?.sections ?? {} }
+}
+
+/** 本編 sections と全 timelines[*].sections に記録された節キーの和集合 */
+export function allRecordedSectionKeys(file: CharacterStateFile): Set<string> {
+  const keys = new Set<string>(Object.keys(file.sections))
+  for (const body of Object.values(file.timelines ?? {})) {
+    for (const k of Object.keys(body.sections ?? {})) keys.add(k)
+  }
+  return keys
 }
 
 export interface CharacterEvent {
@@ -164,16 +201,22 @@ export interface StateKeyNames {
 
 export function stateKeyNames(file: CharacterStateFile): StateKeyNames {
   const names: StateKeyNames = { attributes: [], lists: [] }
-  for (const { record } of recordedSections(file)) {
-    for (const { changes } of record.updates) {
-      const used = {
-        attributes: Object.entries(changes.attributes ?? {}).filter(([, v]) => v !== null).map(([k]) => k),
-        lists: Object.entries(changes.lists ?? {})
-          .filter(([, d]) => (d.added?.length ?? 0) + (d.removed?.length ?? 0) > 0)
-          .map(([k]) => k),
-      }
-      for (const field of ["attributes", "lists"] as const) {
-        for (const k of used[field]) if (!names[field].includes(k)) names[field].push(k)
+  const sources: CharacterStateFile[] = [
+    { sections: file.sections },
+    ...Object.values(file.timelines ?? {}).map((t) => ({ sections: t.sections ?? {} })),
+  ]
+  for (const src of sources) {
+    for (const { record } of recordedSections(src)) {
+      for (const { changes } of record.updates) {
+        const used = {
+          attributes: Object.entries(changes.attributes ?? {}).filter(([, v]) => v !== null).map(([k]) => k),
+          lists: Object.entries(changes.lists ?? {})
+            .filter(([, d]) => (d.added?.length ?? 0) + (d.removed?.length ?? 0) > 0)
+            .map(([k]) => k),
+        }
+        for (const field of ["attributes", "lists"] as const) {
+          for (const k of used[field]) if (!names[field].includes(k)) names[field].push(k)
+        }
       }
     }
   }
@@ -188,9 +231,14 @@ export function formatStateKeyNames(names: StateKeyNames): string {
   return parts.join(" ／ ")
 }
 
-/** 記録に出てくる人物の名前（初めて出た順） */
+/** 記録に出てくる人物の名前（本編＋別時間軸、初めて出た順） */
 export function recordedNames(file: CharacterStateFile): string[] {
-  return resolve(file, () => true).map((c) => c.name)
+  const seen = new Set<string>()
+  for (const c of resolve({ sections: file.sections }, () => true)) seen.add(c.name)
+  for (const body of Object.values(file.timelines ?? {})) {
+    for (const c of resolve({ sections: body.sections ?? {} }, () => true)) seen.add(c.name)
+  }
+  return [...seen]
 }
 
 function resolve(file: CharacterStateFile, include: (s: ManuscriptSection) => boolean): ResolvedCharacter[] {
